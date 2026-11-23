@@ -18,6 +18,8 @@ permissions:
 
 jobs:
   build:
+    # magpie's own: not run in a fork such as Geeker's
+    if: github.repository == 'yetone/magpie'
     strategy:
       fail-fast: false
       matrix:
@@ -58,7 +60,7 @@ jobs:
           path: pf-serve-${{ matrix.target }}.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/pf-v')
+    if: github.repository == 'yetone/magpie' && (startsWith(github.ref, 'refs/tags/pf-v'))
     needs: build
     runs-on: ubuntu-latest
     permissions:

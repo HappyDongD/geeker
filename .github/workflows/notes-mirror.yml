@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   mirror:
+    # magpie's own: not run in a fork such as Geeker's
+    if: github.repository == 'yetone/magpie'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,154 @@
+name: Geeker build
+
+# Builds Geeker for macOS (Apple silicon and Intel), Windows (x64, arm64)
+# and Linux (x64), with no signing secrets: the macOS app is ad-hoc signed
+# (right-click › Open the first time), the Windows .exe unsigned.
+#
+# - Run by hand (Actions › Geeker build › Run workflow): the builds are
+#   the run's artifacts, kept 14 days.
+# - A pushed v* tag (git tag v0.2.0 && git push github v0.2.0): the same
+#   builds, published as that tag's GitHub Release.
+#
+# magpie's own release.yml hands a tag to yetone/magpie-releases, whose
+# secrets only magpie has; it is not run here (see its `if:`).
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: geeker-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-14
+          - arch: amd64
+            runner: macos-13
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Version
+        id: v
+        run: |
+          V="$(git describe --tags --always --dirty 2>/dev/null | tr -cd 'A-Za-z0-9._+-')"
+          echo "version=${V:-dev}" >> "$GITHUB_OUTPUT"
+          echo "short=$(echo "${V:-0.0.0}" | sed -E 's/^v//; s/-.*//')" >> "$GITHUB_OUTPUT"
+      - name: Build Geeker.app
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          SHORT: ${{ steps.v.outputs.short }}
+        run: |
+          make app VERSION="$VERSION"
+          # the bundle's display name is Geeker (Info.plist); its folder too
+          rm -rf Geeker.app && mv magpie.app Geeker.app
+          sed -i '' "s/<string>$VERSION<\/string>/<string>$SHORT<\/string>/g" Geeker.app/Contents/Info.plist || true
+          codesign --force --deep --sign - Geeker.app
+          codesign --verify --deep --strict Geeker.app
+          mkdir -p dist
+          ditto -c -k --keepParent Geeker.app "dist/Geeker-macos-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Geeker-macos-${{ matrix.arch }}
+          path: dist/Geeker-macos-${{ matrix.arch }}.zip
+          retention-days: 14
+
+  windows:
+    name: Windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build Geeker.exe (x64, arm64)
+        run: |
+          V="$(git describe --tags --always --dirty 2>/dev/null | tr -cd 'A-Za-z0-9._+-')"
+          W="$(echo "${V:-0.0.0}" | sed -E 's/^v//; s/-.*//')"
+          make release-windows VERSION="${V:-dev}" WINVER="$W"
+          for arch in amd64 arm64; do mv "dist/magpie-windows-$arch.exe" "dist/Geeker-windows-$arch.exe"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Geeker-windows
+          path: dist/Geeker-windows-*.exe
+          retention-days: 14
+
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: GTK 3 and WebKitGTK 4.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Build Geeker (linux x64)
+        run: |
+          V="$(git describe --tags --always --dirty 2>/dev/null | tr -cd 'A-Za-z0-9._+-')"
+          make release-linux VERSION="${V:-dev}"
+          mv dist/magpie-linux-amd64 dist/Geeker-linux-amd64
+          chmod +x dist/Geeker-linux-amd64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Geeker-linux-amd64
+          path: dist/Geeker-linux-amd64
+          retention-days: 14
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: SHA-256 of each file
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --title "Geeker $TAG" \
+              --notes "Geeker $TAG
+
+          - macOS: Geeker-macos-arm64.zip (Apple silicon) or Geeker-macos-amd64.zip (Intel). Unzip, move Geeker.app to Applications, and open it the first time with right-click › Open (it is not notarised).
+          - Windows: Geeker-windows-amd64.exe (or arm64). SmartScreen may warn the first time: More info › Run anyway.
+          - Linux: Geeker-linux-amd64, needs GTK 3 and WebKitGTK 4.1 (chmod +x, then run).
+
+          SHA256SUMS lists each file's SHA-256."
+          fi

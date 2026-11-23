@@ -13,6 +13,8 @@ env:
 
 jobs:
   build:
+    # magpie's own: not run in a fork such as Geeker's
+    if: github.repository == 'yetone/magpie'
     name: build (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -103,7 +105,7 @@ jobs:
           retention-days: 1
 
   merge:
-    if: github.event_name != 'pull_request'
+    if: github.repository == 'yetone/magpie' && (github.event_name != 'pull_request')
     needs: [build]
     runs-on: ubuntu-24.04
     permissions:
