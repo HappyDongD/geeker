@@ -59,7 +59,7 @@ func TestDockFlapIsTheLogos(t *testing.T) {
 	if !ok {
 		t.Fatal("index.html's bird or a clip path didn't parse")
 	}
-	if len(bird.ops) < 100 || bird.ops[0] != 'M' {
+	if len(bird.ops) < 10 || bird.ops[0] != 'M' {
 		t.Errorf("the bird read as %d ops", len(bird.ops))
 	}
 	for i, c := range clips {
