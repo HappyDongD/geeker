@@ -643,6 +643,19 @@ function naGate() {
     mark();
   }
   try { url.value = localStorage.getItem("magpie.siteURL") || url.value; } catch { /* no storage */ }
+  // a bare address (relay.example, localhost:3000) is written out as the
+  // site answers on once the field is left: its scheme found, a path,
+  // spaces and full-width punctuation taken off (newapi.ResolveURL)
+  let asked = "";
+  url.addEventListener("change", async () => {
+    const typed = url.value.trim();
+    if (!typed || typed === asked) return;
+    asked = typed;
+    try {
+      const r = await api("newapi/probe", { url: typed });
+      if (url.value.trim() === typed && r?.url) { url.value = asked = r.url; url.dispatchEvent(new Event("input")); }
+    } catch { /* said when signing in */ }
+  });
 
   let how = "authorize";
   const panes = el("div", "na-gate-panes");

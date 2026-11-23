@@ -76,13 +76,9 @@ func deviceName() string {
 // loopback port for the browser to come back, and answers the page to
 // open. The site is added (by its address) when the sign-in finishes.
 func StartAuthorize(ctx context.Context, rawURL, name string) (Authorization, error) {
-	root, err := NormalizeURL(rawURL)
+	root, st, err := ResolveURL(ctx, rawURL)
 	if err != nil {
 		return Authorization{}, err
-	}
-	st, err := GetStatus(ctx, root)
-	if err != nil {
-		return Authorization{}, fmt.Errorf("%s doesn't answer as a New API site: %w", root, err)
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

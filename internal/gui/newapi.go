@@ -85,32 +85,24 @@ func newAPIAction(ctx context.Context, action string, req newAPIRequest) (any, e
 		if req.URL == "" {
 			return "", errors.New("which site?")
 		}
-		// a site picked or typed at sign-in is added as it is signed in to
-		root, err := newapi.NormalizeURL(req.URL)
+		// a site picked or typed at sign-in is added as it is signed in to,
+		// at the scheme it answers on when none was typed
+		root, st, err := newapi.ResolveURL(ctx, req.URL)
 		if err != nil {
 			return "", err
 		}
-		name, logo := strings.TrimSpace(req.Name), ""
-		if st, err := newapi.GetStatus(ctx, root); err == nil {
-			if name == "" {
-				name = st.SystemName
-			}
-			logo = st.Logo
-		} else {
-			return "", fmt.Errorf("%s doesn't answer as a New API site: %w", root, err)
+		name, logo := strings.TrimSpace(req.Name), st.Logo
+		if name == "" {
+			name = st.SystemName
 		}
 		s, err := newapi.Add(name, root, logo)
 		return s.ID, err
 	}
 	switch action {
 	case "probe":
-		root, err := newapi.NormalizeURL(req.URL)
+		root, st, err := newapi.ResolveURL(ctx, req.URL)
 		if err != nil {
 			return nil, err
-		}
-		st, err := newapi.GetStatus(ctx, root)
-		if err != nil {
-			return nil, fmt.Errorf("%s doesn't answer as a New API site: %w", root, err)
 		}
 		return map[string]any{"url": root, "status": st}, nil
 	case "add":

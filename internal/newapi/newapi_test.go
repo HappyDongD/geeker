@@ -323,7 +323,10 @@ func TestNormalizeURL(t *testing.T) {
 		"relay.example":                     "https://relay.example",
 		"https://relay.example/console/":    "https://relay.example",
 		"http://127.0.0.1:3000/?x=1":        "http://127.0.0.1:3000",
-		" HTTPS://Relay.Example:8443/path ": "https://Relay.Example:8443",
+		" HTTPS://Relay.Example:8443/path ": "https://relay.example:8443",
+		"relay。example／console":             "https://relay.example",
+		"http：//localhost：3000":             "http://localhost:3000",
+		"“relay.example ”":                  "https://relay.example",
 	} {
 		if got, err := NormalizeURL(in); err != nil || got != want {
 			t.Errorf("%q: %q %v, want %q", in, got, err, want)
@@ -333,5 +336,37 @@ func TestNormalizeURL(t *testing.T) {
 		if _, err := NormalizeURL(bad); err == nil {
 			t.Errorf("%q taken", bad)
 		}
+	}
+}
+
+// An address typed with no scheme is the site at whichever scheme it
+// answers on: this computer's over http first (a local New API serves
+// plain http, and https:// was refused as "server gave HTTP response to
+// HTTPS client"), another host's over https first. A typed scheme is kept.
+func TestResolveURLFindsTheScheme(t *testing.T) {
+	_, plain := newFakeSite(t) // http only, on 127.0.0.1
+	host := strings.TrimPrefix(plain.URL, "http://")
+	ctx := context.Background()
+	for _, typed := range []string{host, host + "/console", "localhost:" + strings.Split(host, ":")[1]} {
+		root, st, err := ResolveURL(ctx, typed)
+		if err != nil || !strings.HasPrefix(root, "http://") || st.SystemName != "Fake Relay" {
+			t.Fatalf("%q: %q %+v %v", typed, root, st, err)
+		}
+	}
+	if _, _, err := ResolveURL(ctx, "https://"+host); err == nil {
+		t.Fatal("a typed https:// was asked over http")
+	}
+	// a host that answers only over https, typed bare
+	tls := httptest.NewTLSServer(&fakeSite{codes: map[string]url.Values{}, keys: map[int]string{}})
+	t.Cleanup(tls.Close)
+	was := Client.Transport
+	Client.Transport = tls.Client().Transport
+	t.Cleanup(func() { Client.Transport = was })
+	root, _, err := ResolveURL(ctx, strings.TrimPrefix(tls.URL, "https://"))
+	if err != nil || !strings.HasPrefix(root, "https://") {
+		t.Fatalf("https-only site: %q %v", root, err)
+	}
+	if !localHost("192.168.1.5:3000") || !localHost("[::1]:80") || !localHost("nas.local") || localHost("relay.example") {
+		t.Fatal("localHost")
 	}
 }

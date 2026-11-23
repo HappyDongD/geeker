@@ -12,10 +12,12 @@
 package newapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -142,20 +144,76 @@ func update(id string, change func(*Site)) (Site, error) {
 }
 
 // NormalizeURL makes a typed address a site root: https:// when no scheme
-// is given, the path, query and trailing slash taken off.
+// is given, the path, query and trailing slash taken off, and what an IME
+// types in place of ASCII (： ／ 。) and stray spaces mended.
 func NormalizeURL(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
+	root, _, err := normalize(raw)
+	return root, err
+}
+
+// normalize is NormalizeURL, and says whether the address named its
+// scheme.
+func normalize(raw string) (string, bool, error) {
+	raw = strings.NewReplacer("：", ":", "／", "/", "。", ".", "，", ".", "　", "", " ", "", "\t", "").Replace(strings.TrimSpace(raw))
+	raw = strings.Trim(raw, "\"'“”‘’<>")
 	if raw == "" {
-		return "", errors.New("enter the site's address")
+		return "", false, errors.New("enter the site's address")
 	}
-	if !strings.Contains(raw, "://") {
-		raw = "https://" + raw
+	named := strings.Contains(raw, "://")
+	if !named {
+		raw = "https://" + strings.TrimLeft(raw, "/")
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
-		return "", fmt.Errorf("%q isn't a site address, such as https://relay.example", raw)
+		return "", named, fmt.Errorf("%q isn't a site address, such as https://relay.example", raw)
 	}
-	return u.Scheme + "://" + u.Host, nil
+	return strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host), named, nil
+}
+
+// localHost says a host is this computer or a private network's, which
+// mostly serve plain http.
+func localHost(host string) bool {
+	h := host
+	if hh, _, err := net.SplitHostPort(host); err == nil {
+		h = hh
+	}
+	h = strings.Trim(h, "[]")
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") || strings.HasSuffix(h, ".lan") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
+}
+
+// ResolveURL makes a typed address the root of the New API site it names,
+// and what the site says of itself. An address with no scheme is asked
+// over https, then http (http first for this computer's and a private
+// network's hosts), and the one that answers as a New API site is it:
+// relay.example and localhost:3000 both work typed bare.
+func ResolveURL(ctx context.Context, raw string) (string, Status, error) {
+	root, named, err := normalize(raw)
+	if err != nil {
+		return "", Status{}, err
+	}
+	tries := []string{root}
+	if !named {
+		host := strings.TrimPrefix(root, "https://")
+		tries = []string{"https://" + host, "http://" + host}
+		if localHost(host) {
+			tries[0], tries[1] = tries[1], tries[0]
+		}
+	}
+	var first error
+	for _, r := range tries {
+		st, err := GetStatus(ctx, r)
+		if err == nil {
+			return r, st, nil
+		}
+		if first == nil {
+			first = err
+		}
+	}
+	return root, Status{}, fmt.Errorf("%s doesn't answer as a New API site: %w", strings.TrimPrefix(strings.TrimPrefix(tries[0], "https://"), "http://"), first)
 }
 
 // Add saves a site at rawURL, named name, and answers it. A site already
