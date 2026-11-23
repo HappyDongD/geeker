@@ -16,7 +16,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"testing"
 	"time"
 
 	"github.com/yetone/magpie/internal/appdir"
@@ -124,14 +123,13 @@ var npmPackage = lazyre.New(`^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$`)
 func partnerCacheFile() string { return filepath.Join(appdir.Cache(), "partners.json") }
 
 func partnersSource() string {
+	// Geeker lists no partners and asks no partner list of anyone: the add
+	// sheet's Partners, Become a sponsor, the sponsored tags and the new
+	// partner dots all go with an empty list, and nothing is counted for
+	// one. MAGPIE_PARTNERS names a list for a test that wants one.
 	src := os.Getenv("MAGPIE_PARTNERS")
 	if src == "" {
-		if testing.Testing() {
-			// a test never asks the real site; one that wants a list
-			// names its own
-			return "off"
-		}
-		src = PartnersURL
+		return "off"
 	}
 	return src
 }
