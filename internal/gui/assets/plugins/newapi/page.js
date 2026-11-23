@@ -550,17 +550,75 @@ function naGateFocus(e) {
   if (naGateBox && !naGateBox.contains(e.target)) naGateBox.querySelector("input:not([disabled]), button:not([disabled])")?.focus();
 }
 
+// naGateLogo: the window's logo (index.html's #bird), size px
+function naGateLogo(size) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 44 44");
+  s.setAttribute("width", size);
+  s.setAttribute("height", size);
+  s.setAttribute("aria-hidden", "true");
+  s.innerHTML = '<use href="#bird"/>';
+  return s;
+}
+
+// NA_FEATURES: what the product does, on the gate's right half: an icon
+// (16-unit strokes) and two lines of words each
+const NA_FEATURES = [
+  ["M3 4.5h10v7H3zM5.5 14h5M8 11.5V14", "Every agent's model in one place", "Claude Code, Codex, Gemini CLI and more pick from the same models, switched in one click"],
+  ["M9.5 2.5 5 9h4l-1 4.5L13 7H9l.5-4.5z", "Each token a channel, in one step", "Make any of your site's API tokens a provider in the protocols it serves"],
+  ["M2.5 8h4l2.5-4h4.5M6.5 8l2.5 4h4.5M11.5 2.5l2 1.5-2 1.5M11.5 10.5l2 1.5-2 1.5", "Routing that never stalls", "Each request goes where it should, and on to the next when one fails"],
+  ["M8 1.8 13 3.6v4.1c0 3-2.1 5.4-5 6.5-2.9-1.1-5-3.5-5-6.5V3.6Z", "Your secrets stay yours", "Keys, passwords and personal data are masked before a request leaves your computer"],
+];
+
+// naGateArt: the gate's right half, a picture of the product: its mark,
+// what it is, a terminal at work, and what it does
+function naGateArt() {
+  const art = el("div", "na-gate-art");
+  art.setAttribute("aria-hidden", "true");
+  const glow = el("div", "na-art-glow");
+  const head = el("div", "na-art-head");
+  const logo = el("span", "na-art-logo");
+  logo.append(naGateLogo(30));
+  head.append(logo, el("b", "", brand("magpie")));
+  const title = el("h2", "na-art-title", t("One place for every agent's models"));
+  const lead = el("p", "na-art-lead", t("Sign in once, and your site's balance, usage and tokens are here, ready for every agent on this computer."));
+  // a terminal at work: the prompt the logo draws
+  const term = el("div", "na-art-term");
+  const bar = el("div", "na-art-bar");
+  bar.append(el("i"), el("i"), el("i"));
+  const lines = el("div", "na-art-lines");
+  for (const [cls, text] of [["cmd", "claude"], ["ok", "✓ claude-sonnet · " + t("routed for you")], ["ok", "✓ " + t("your secrets masked")], ["dim", "> _"]]) lines.append(el("span", cls, text));
+  term.append(bar, lines);
+  const feats = el("div", "na-art-feats");
+  for (const [icon, name, sub] of NA_FEATURES) {
+    const f = el("div", "na-art-feat");
+    const ic = el("span", "na-art-ic");
+    ic.append(svg(icon, 15, 1.5));
+    const words = el("div", "");
+    words.append(el("b", "", t(name)), el("span", "", t(sub)));
+    f.append(ic, words);
+    feats.append(f);
+  }
+  art.append(glow, head, title, lead, term, feats);
+  return art;
+}
+
 function naGate() {
   if (naGateBox) return;
   closeModal?.();
   const box = el("div", "na-gate");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
+  // two halves in one frame: signing in on the left, the product on the right
+  const frame = el("div", "na-gate-frame");
   const card = el("div", "na-gate-card");
-  box.append(card);
-  const brand = el("div", "na-gate-brand");
-  brand.append(el("b", "", t("Sign in to your site")), el("p", "", t("Use magpie with your account on a New API site: its balance and usage, its API tokens, each a provider in one step.")));
-  card.append(brand);
+  frame.append(card, naGateArt());
+  box.append(frame);
+  const mark = el("div", "na-gate-mark");
+  mark.append(naGateLogo(26), el("b", "", brand("magpie")));
+  const intro = el("div", "na-gate-brand");
+  intro.append(el("b", "", t("Sign in to your site")), el("p", "", t("Use magpie with your account on a New API site: its balance and usage, its API tokens, each a provider in one step.")));
+  card.append(mark, intro);
 
   // the site: one of the main sites, or typed
   const lab = el("label", "na-gate-label", t("Site address"));

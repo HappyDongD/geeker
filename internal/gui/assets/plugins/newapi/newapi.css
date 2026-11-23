@@ -41,11 +41,11 @@
 /* The sign-in gate: while no site is signed in it covers the whole window
    (page.js naGate), above the header and every dialog; its ground drags
    the window, its card doesn't. */
-.na-gate { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent, var(--fg)) 10%, var(--bg)) 0%, var(--bg) 60%); --wails-draggable: drag; animation: view-in .24s var(--ease); }
-.na-gate-card { position: relative; width: min(440px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(0, 0, 0, .14); --wails-draggable: no-drag; }
+.na-gate { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 24px 24px; overflow-y: auto; background: var(--bg); --wails-draggable: drag; animation: view-in .24s var(--ease); }
+.na-gate-card { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 40px 44px; min-width: 0; --wails-draggable: no-drag; }
 .na-gate-x { position: absolute; top: 12px; right: 12px; }
 .na-gate-brand { margin-bottom: 6px; }
-.na-gate-brand b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+.na-gate-brand b { display: block; font-size: 24px; font-weight: 650; letter-spacing: -.015em; }
 .na-gate-brand p { margin: 6px 0 0; color: var(--fg-2); line-height: 1.55; font-size: 13px; }
 .na-gate-label { font-size: 12px; font-weight: 600; color: var(--fg-2); }
 .na-gate-card input.na-gate-url { width: 100%; box-sizing: border-box; height: 36px; padding: 0 11px; border-radius: 9px; font-size: 14px; }
@@ -92,3 +92,45 @@ html.na-checking body > * { visibility: hidden; }
 .na-editor .na-unit > i { font-style: normal; font-size: 12.5px; color: var(--fg-2); }
 .na-editor .na-unit input.na-amount { width: 100%; min-width: 64px; }
 .na-editor .na-inline { flex-wrap: wrap; row-gap: 6px; }
+
+/* the gate's frame: signing in on the left, the product on the right */
+.na-gate-frame { width: min(1040px, 100%); height: min(680px, calc(100vh - 48px)); min-height: 560px; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--card); box-shadow: 0 30px 80px rgba(0, 0, 0, .16); --wails-draggable: no-drag; }
+.na-gate-mark { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; font-size: 16px; font-weight: 650; letter-spacing: -.01em; color: var(--fg); }
+.na-gate-mark svg { fill: currentColor; }
+.na-gate-brand { margin-bottom: 10px; }
+/* the right half: the product's picture, dark in both themes */
+.na-gate-art { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 44px 44px 40px; overflow: hidden; color: #f4f4f7;
+  background:
+    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(150deg, #1d1b3a 0%, #121226 48%, #0b0b14 100%); }
+.na-art-glow { position: absolute; width: 520px; height: 520px; right: -160px; top: -200px; border-radius: 50%; background: radial-gradient(circle, rgba(124, 92, 255, .55), rgba(124, 92, 255, 0) 65%); pointer-events: none; animation: na-glow 9s ease-in-out infinite alternate; }
+@keyframes na-glow { to { transform: translate(-60px, 50px) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .na-art-glow { animation: none; } }
+.na-gate-art > :not(.na-art-glow) { position: relative; }
+.na-art-head { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; }
+.na-art-logo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.na-art-logo svg { fill: #fff; width: 24px; height: 24px; }
+.na-art-title { margin: 14px 0 0; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; max-width: 440px; }
+.na-art-lead { margin: 0; max-width: 440px; font-size: 13.5px; line-height: 1.6; color: rgba(244, 244, 247, .68); }
+.na-art-term { margin-top: 6px; max-width: 420px; border-radius: 12px; background: rgba(8, 8, 16, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px rgba(0, 0, 0, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.na-art-bar { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.na-art-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+.na-art-bar i:first-child { background: #ff5f57; } .na-art-bar i:nth-child(2) { background: #febc2e; } .na-art-bar i:nth-child(3) { background: #28c840; }
+.na-art-lines { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px 14px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.na-art-lines .cmd::before { content: "$ "; color: #8b7bff; }
+.na-art-lines .ok { color: #7ee2a8; }
+.na-art-lines .dim { color: rgba(244, 244, 247, .5); }
+.na-art-lines .dim::after { content: ""; display: inline-block; width: 7px; height: 13px; margin-left: 2px; vertical-align: -2px; background: rgba(244, 244, 247, .7); animation: na-caret 1.1s steps(1) infinite; }
+@keyframes na-caret { 50% { opacity: 0; } }
+.na-art-feats { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.na-art-feat { display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.na-art-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: rgba(139, 123, 255, .2); color: #c8bfff; }
+.na-art-feat b { display: block; font-size: 12.5px; font-weight: 600; }
+.na-art-feat span:not(.na-art-ic) { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.45; color: rgba(244, 244, 247, .6); }
+/* narrow: signing in alone */
+@media (max-width: 860px) {
+  .na-gate-frame { grid-template-columns: minmax(0, 1fr); width: min(460px, 100%); height: auto; min-height: 0; }
+  .na-gate-art { display: none; }
+  .na-gate-card { padding: 32px 28px; }
+}
