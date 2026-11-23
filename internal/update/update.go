@@ -47,7 +47,9 @@ const Site = "https://usemagpie.ai"
 // Feed is where the newest release is described. MAGPIE_UPDATE_FEED points
 // it elsewhere, for testing an update against a local server.
 func Feed() string {
-	if f := os.Getenv("MAGPIE_UPDATE_FEED"); f != "" {
+	// Geeker's own feed, never magpie's (brand.go); with none set, the
+	// default stands only to be refused by latestAt
+	if f := ownFeed(); f != "" {
 		return f
 	}
 	return siteFeed
@@ -149,6 +151,9 @@ func LatestEvery(ctx context.Context, lang string) (*Release, error) {
 // when it is Stable's version (the site's Stable download). Only the site
 // knows it, so a failed feed is never answered from GitHub.
 func LatestStable(ctx context.Context) (*Release, error) {
+	if ownFeed() == "" {
+		return nil, ErrNoUpdates
+	}
 	u, err := url.Parse(Feed())
 	if err != nil {
 		return nil, err
@@ -160,6 +165,11 @@ func LatestStable(ctx context.Context) (*Release, error) {
 }
 
 func latestAt(ctx context.Context, feed, lang string) (*Release, error) {
+	// no feed of Geeker's own: magpie's feed, GitHub fallback and
+	// GitHub-only source all hand over magpie's builds (brand.go)
+	if ownFeed() == "" {
+		return nil, ErrNoUpdates
+	}
 	if githubOnly() {
 		return githubLatest(ctx, lang)
 	}
@@ -443,6 +453,12 @@ func Stage(ctx context.Context, rel *Release, bundle string) (string, error) {
 	if err := sameSigner(ctx, bundle, app); err != nil {
 		os.RemoveAll(dir)
 		return "", err
+	}
+	// a build that doesn't name itself Geeker (magpie's own) never
+	// replaces Geeker, whichever feed handed it over (brand.go)
+	if b, err := os.ReadFile(filepath.Join(app, "Contents", "Info.plist")); err != nil || !isGeekerPlist(b) {
+		os.RemoveAll(dir)
+		return "", errors.New("the downloaded app isn't Geeker: it was not installed")
 	}
 	return app, nil
 }

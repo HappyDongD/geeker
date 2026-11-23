@@ -10,8 +10,14 @@ import (
 // the attestation API and the site's bundles are an address nothing
 // listens on: a test that signs a release must not reach GitHub or
 // usemagpie.ai (attest_test.go and attest_site_test.go serve their own).
+//
+// GeekerFeed stands in for the feed Geeker will have: the tests of the
+// feed, its GitHub fallback and its sources test how an update is found
+// and checked once Geeker has one (each serves its own); brand_test.go
+// tests the build with none.
 func TestMain(m *testing.M) {
 	attestAPI = "http://127.0.0.1:1"
 	attestSite = "http://127.0.0.1:1"
+	feedForTest = true
 	testenv.Main(m)
 }

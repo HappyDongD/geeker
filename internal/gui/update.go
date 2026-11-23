@@ -642,6 +642,12 @@ func (u *updater) run() {
 		}
 		return
 	}
+	// Geeker has no update feed of its own yet (update/brand.go): no
+	// newer version is known, which is not a failed check
+	if errors.Is(err, update.ErrNoUpdates) {
+		u.state, u.err = "latest", ""
+		return
+	}
 	if err != nil {
 		u.state, u.err = "error", err.Error()
 		return
