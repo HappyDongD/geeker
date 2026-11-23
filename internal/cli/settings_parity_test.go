@@ -453,6 +453,8 @@ var notYet = map[string]string{
 	"GET /api/plugin-pages":                      W,  // pluginpage.go
 	"GET /api/plugin-panels":                     W,  // pluginpage.go
 	"POST /api/plugin-pages/image":               W,  // pageimage.go
+	"GET /api/newapi":                            P,  // newapi.go: the New API sites signed in to (the Sites page)
+	"POST /api/newapi/{action}":                  P,  // newapi.go: a site's sign-in, overview and API tokens, a token made a provider
 	"POST /api/plugin-pages/arrange":             W,  // pluginpage.go: the sidebar's order of plugin pages, dragged
 	"POST /api/plugin-pages/options":             W,  // pluginpage.go
 	"POST /api/plugin-pages/read":                W,  // pluginpage.go

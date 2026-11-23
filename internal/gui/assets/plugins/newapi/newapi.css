@@ -1,0 +1,94 @@
+/* The Sites page (plugins/newapi): a site picked at the top, its Overview
+   and Tokens under it, in the window's own cards and tiles. */
+.na-logo { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--pill); color: var(--fg-2); font-size: 11px; font-weight: 600; overflow: hidden; }
+.na-logo img { width: 100%; height: 100%; object-fit: contain; }
+.na-body { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+.na-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px; text-align: center; }
+.na-empty b { font-size: 15px; font-weight: 600; }
+.na-empty p { margin: 0; max-width: 420px; color: var(--fg-2); line-height: 1.5; }
+.na-error { margin: 0; padding: 8px 11px; border-radius: 9px; background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-size: 12px; overflow-wrap: anywhere; }
+.na-note { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.na-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) { .na-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.na-rh { margin-top: 6px; gap: 8px; }
+.na-meter { flex: 0 1 120px; height: 5px; border-radius: 3px; background: var(--pill); overflow: hidden; }
+.na-meter i { display: block; height: 100%; background: var(--accent, var(--fg-2)); }
+.na-amt { flex: none; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.na-none { color: var(--muted); justify-content: center; }
+.na-token .name { display: flex; align-items: center; gap: 6px; }
+.na-token .name > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.na-token.off .name > span:first-child { color: var(--muted); }
+.na-token .sub { font-variant-numeric: tabular-nums; }
+.na-pill { flex: none; font-size: 10.5px; font-weight: 500; padding: 1px 6px; border-radius: 6px; background: var(--pill); color: var(--fg-2); }
+.na-pill.s1 { background: color-mix(in srgb, var(--green, #2a2) 14%, transparent); color: var(--green, #2a2); }
+.na-pill.s3, .na-pill.s4 { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
+.na-pill.prov { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.na-token .na-prov { flex: none; }
+.na-pages { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.na-editor { min-width: min(480px, 92vw); }
+.na-editor .na-field { min-width: 0; display: flex; flex-direction: column; }
+.na-editor .na-field[hidden], .na-editor label[hidden] { display: none; }
+.na-editor .na-field > input { width: 100%; box-sizing: border-box; }
+.na-editor .na-pick, .na-editor .na-group { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; }
+.na-editor .na-pick > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.na-editor .na-inline { display: flex; align-items: center; gap: 10px; }
+.na-editor .na-inline input[type=number] { flex: 1; min-width: 0; }
+.na-editor .na-formats { display: flex; flex-direction: column; gap: 6px; }
+.na-editor .na-formats label.tick { text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: var(--fg); }
+.na-editor .na-path { flex-basis: 100%; padding-left: 22px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.na-editor .na-lead { grid-column: 1 / -1; margin: 0; color: var(--fg-2); font-size: 12.5px; }
+.na-editor .na-err { grid-column: 1 / -1; }
+/* The sign-in gate: while no site is signed in it covers the whole window
+   (page.js naGate), above the header and every dialog; its ground drags
+   the window, its card doesn't. */
+.na-gate { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent, var(--fg)) 10%, var(--bg)) 0%, var(--bg) 60%); --wails-draggable: drag; animation: view-in .24s var(--ease); }
+.na-gate-card { position: relative; width: min(440px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(0, 0, 0, .14); --wails-draggable: no-drag; }
+.na-gate-x { position: absolute; top: 12px; right: 12px; }
+.na-gate-brand { margin-bottom: 6px; }
+.na-gate-brand b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+.na-gate-brand p { margin: 6px 0 0; color: var(--fg-2); line-height: 1.55; font-size: 13px; }
+.na-gate-label { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.na-gate-card input.na-gate-url { width: 100%; box-sizing: border-box; height: 36px; padding: 0 11px; border-radius: 9px; font-size: 14px; }
+.na-gate-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.na-chip { height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); color: var(--fg-2); font: inherit; font-size: 12px; }
+.na-chip:hover { color: var(--fg); border-color: var(--line-2); }
+.na-gate-tabs { align-self: stretch; margin-top: 6px; }
+.na-gate-tabs .opt { flex: 1; }
+.na-gate-pane { display: flex; flex-direction: column; gap: 10px; }
+.na-gate-pane[hidden] { display: none; }
+.na-gate-note { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.na-gate-go { height: 36px; justify-content: center; font-size: 14px; }
+.na-gate-waiting { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px 0 10px; border-radius: 9px; background: var(--pill); font-size: 12.5px; color: var(--fg-2); flex-wrap: wrap; }
+.na-gate-waiting[hidden] { display: none; }
+.na-spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--fg-2); animation: spin .8s linear infinite; flex: none; }
+.na-gate-err { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-size: 12px; overflow-wrap: anywhere; }
+.na-gate-err[hidden] { display: none; }
+/* the window waits for the first check of the sign-in before it shows
+   anything, so it never flashes before the gate (page.js naBoot) */
+html.na-checking body > * { visibility: hidden; }
+/* the site signed in to, over both pages, with Sign out */
+.na-lead-line { margin: 0; font-size: 12px; color: var(--fg-2); line-height: 1.5; }
+.na-chip.on { color: var(--fg); border-color: var(--fg-2); background: var(--card); }
+
+/* the account's card, as Usage's cards: the site's logo, who is signed in,
+   and Open site and Sign out on its right, filled so they are seen */
+.na-card { margin-bottom: 8px; }
+.na-who { min-height: 56px; gap: 12px; padding: 10px 12px; }
+.na-who .na-logo { width: 34px; height: 34px; border-radius: 9px; font-size: 15px; background: var(--pill); }
+.na-who .name { font-size: 14px; font-weight: 600; }
+.na-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--pill); color: var(--fg); font: inherit; font-size: 12.5px; font-weight: 500; cursor: default; transition: background .15s var(--ease), color .15s var(--ease); }
+.na-btn:hover { background: var(--pill-hover); }
+.na-btn svg { flex: none; color: var(--fg-2); }
+.na-btn.danger { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
+.na-btn.danger svg { color: var(--red); }
+.na-btn.danger:hover { background: color-mix(in srgb, var(--red) 20%, transparent); }
+@media (max-width: 560px) { .na-who { flex-wrap: wrap; } .na-who .who { flex-basis: calc(100% - 50px); } }
+.na-head .na-q { flex: 0 1 260px; min-width: 0; }
+.na-head .na-new { flex: none; }
+/* a field with its unit beside it: the currency before an amount, "days"
+   after a count; hidden with the segs' other pick */
+.na-editor .na-unit { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 140px; min-width: 0; }
+.na-editor .na-unit[hidden] { display: none; }
+.na-editor .na-unit > i { font-style: normal; font-size: 12.5px; color: var(--fg-2); }
+.na-editor .na-unit input.na-amount { width: 100%; min-width: 64px; }
+.na-editor .na-inline { flex-wrap: wrap; row-gap: 6px; }
