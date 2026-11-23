@@ -32,10 +32,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # macos-13 and macos-14 are retired: their jobs waited for a
+          # runner that never came. macos-latest is Apple silicon, as
+          # magpie's own CI runs on; macos-15-intel is GitHub's last Intel.
           - arch: arm64
-            runner: macos-14
+            runner: macos-latest
           - arch: amd64
-            runner: macos-13
+            runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
