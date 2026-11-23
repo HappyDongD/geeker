@@ -22473,9 +22473,22 @@ function dateFmt(opts) {
 }
 
 function t(s, vars) {
-  let out = I18N[locale]?.[s] ?? s;
+  let out = brand(I18N[locale]?.[s] ?? s);
   if (vars) for (const k in vars) out = out.split("{" + k + "}").join(vars[k]);
   return out;
+}
+
+// brand is the product's name as the window shows it: Geeker, its mascot
+// 小C (Little C). Only the words are renamed, in the template before its
+// {slots} are filled: a path, address, package, variable or command keeps
+// magpie, which is still its name on disk and in a terminal
+// (~/.config/magpie, MAGPIE_ADDR, github.com/magpie-community, `magpie
+// web`), so nothing the user set up or types changes.
+const BRAND = "Geeker";
+const BRAND_RE = /(^|[^\w./~:@#-])magpie(?![\w@#]|[./:-]\w)(?! (?:accounts|agents|autostart|backup|claude-code|cpu|daemon|data|gateway-key|github|goroutines|group|groups|healthcheck|heap|https|import|is|library|licenses|log|ls|mcp|model|models|mtls|panel|plugin|presets|profiles|provider|providers|quota|rename|restore|rm|s3|save|search|serve|sessions|settings|status|statusline|sync|tool|tools|tray|tui|uninstall|update|usage|use|visible|web|webdav)\b)/gi;
+function brand(s) {
+  if (typeof s !== "string" || !/magpie|小鹊/i.test(s)) return s;
+  return s.replace(/Little Magpie/g, "Little C").replace(/小鹊/g, "小C").replace(BRAND_RE, "$1" + BRAND);
 }
 
 // tNotice is an agent's advice after a change (state.notice) in the
