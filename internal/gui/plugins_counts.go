@@ -27,10 +27,13 @@ var (
 	countsGot *stats.Board
 )
 
-// pluginCountsAsk and pluginLike are stats', for tests to stand in for.
+// pluginCountsAsk and pluginLike were stats', asking usemagpie.ai, which
+// Geeker doesn't: Discover's counts are none at once (the week ranks by
+// npm's downloads, where it waited up to stats' 10s on the site), and a
+// like is kept on this computer only. Tests stand in for them.
 var (
-	pluginCountsAsk = stats.PluginCounts
-	pluginLike      = stats.Like
+	pluginCountsAsk = func(context.Context) (stats.Board, error) { return stats.Board{}, nil }
+	pluginLike      = func(context.Context, string, bool) (int, error) { return 0, nil }
 	pluginPublic    = plugin.Public
 )
 
