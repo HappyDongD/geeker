@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Geeker 使用指南</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a reading column with a sticky step index beside it on wide
+   screens; each step is a numbered section, each screenshot a framed
+   window with its caption. Ink and violet from the app's own sign-in art. */
+:root {
+  --bg: #f6f6fa;
+  --paper: #ffffff;
+  --ink: #17172b;
+  --ink-2: #4a4a63;
+  --muted: #7b7b92;
+  --line: #e3e3ee;
+  --accent: #6b4cf6;
+  --accent-soft: #efebff;
+  --code-bg: #f1f0f7;
+  --ok: #16865a;
+  --warn-bg: #fff7e6;
+  --warn-line: #f1d49a;
+  --shadow: 0 1px 2px rgba(23, 23, 43, .06), 0 12px 32px rgba(23, 23, 43, .08);
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0f1a; --paper: #17172a; --ink: #ececf6; --ink-2: #b7b7cc; --muted: #8a8aa3; --line: #2a2a42;
+    --accent: #9b85ff; --accent-soft: #241f45; --code-bg: #20203a; --ok: #4fd29a; --warn-bg: #2a2416; --warn-line: #5c4a22;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0f1a; --paper: #17172a; --ink: #ececf6; --ink-2: #b7b7cc; --muted: #8a8aa3; --line: #2a2a42;
+  --accent: #9b85ff; --accent-soft: #241f45; --code-bg: #20203a; --ok: #4fd29a; --warn-bg: #2a2416; --warn-line: #5c4a22;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.75; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code, kbd { font-family: var(--font-mono); font-size: .86em; background: var(--code-bg); border-radius: 5px; padding: .12em .4em; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; background: var(--paper); }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+
+/* the head: the product's mark, what this guide covers */
+.head { padding-block: 56px 36px; display: grid; gap: 14px; max-width: 760px; }
+.mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+.mark svg { width: 30px; height: 30px; color: var(--ink); }
+.head h1 { margin: 0; font-size: clamp(30px, 4.4vw, 44px); line-height: 1.15; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; }
+.head p { margin: 0; color: var(--ink-2); font-size: 16.5px; max-width: 62ch; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; padding: 0; list-style: none; font-size: 13px; }
+.flow li { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink-2); }
+.flow li b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 600; }
+
+.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; align-items: start; }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); font-size: 13.5px; }
+.toc p { margin: 0 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-left: 1px solid var(--line); }
+.toc a { display: block; padding: 4px 0 4px 14px; margin-left: -1px; border-left: 2px solid transparent; color: var(--ink-2); text-decoration: none; }
+.toc a:hover { color: var(--ink); border-left-color: var(--line); }
+.toc a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 500; }
+
+main { min-width: 0; display: grid; gap: 64px; }
+section { display: grid; gap: 16px; scroll-margin-top: 24px; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow .n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; letter-spacing: 0; }
+h2 { margin: 0; font-size: 26px; line-height: 1.25; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+h3 { margin: 10px 0 0; font-size: 18px; letter-spacing: -.01em; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--ink-2); }
+
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 70ch; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 36px; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70ch; }
+
+/* a screenshot: the app's window, its caption under it */
+figure { margin: 4px 0 0; display: grid; gap: 10px; }
+.shot { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
+.shot .bar { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.shot .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.shot .bar span { margin-left: 8px; font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot img { display: block; width: 100%; height: auto; max-width: 100%; }
+figcaption { font-size: 13px; color: var(--muted); max-width: 70ch; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.narrow-shot { max-width: 560px; }
+
+.table-box { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+
+.note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; max-width: 72ch; }
+.note.warn { background: var(--warn-bg); border: 1px solid var(--warn-line); }
+.note svg { width: 18px; height: 18px; margin-top: 3px; color: var(--accent); }
+.note.warn svg { color: #b7791f; }
+.note p { max-width: none; }
+
+details { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); max-width: 76ch; }
+details + details { margin-top: -6px; }
+summary { cursor: pointer; padding: 13px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 18px; line-height: 1; }
+details[open] summary::after { content: "−"; }
+details > div { padding: 0 16px 14px; color: var(--ink-2); display: grid; gap: 8px; }
+
+footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .toc { display: none; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <span class="mark"><svg viewBox="0 0 44 44" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2L32 2C37.52 2 42 6.48 42 12L42 32C42 37.52 37.52 42 32 42L12 42C6.48 42 2 37.52 2 32L2 12C2 6.48 6.48 2 12 2ZM10.6 14.2L13.8 11L24.8 22L13.8 33L10.6 29.8L18.4 22ZM24 29L34 29L34 33.4L24 33.4Z"/></svg>Geeker</span>
+    <h1>Geeker 使用指南</h1>
+    <p>Geeker 用你在 New API 站点上的账号工作：登录站点，查看余额和用量，管理 API 令牌，再把令牌一步设为渠道，交给 Claude Code、Codex 等 Agent 使用。跟着下面五步，十分钟内就能用起来。</p>
+    <ol class="flow" aria-label="配置流程">
+      <li><b>1</b>登录站点</li>
+      <li><b>2</b>查看概览</li>
+      <li><b>3</b>管理令牌</li>
+      <li><b>4</b>设为渠道</li>
+      <li><b>5</b>交给 Agent</li>
+    </ol>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="目录">
+      <p>目录</p>
+      <ol>
+        <li><a href="#prepare">开始前</a></li>
+        <li><a href="#login">1 · 登录站点</a></li>
+        <li><a href="#overview">2 · 查看概览</a></li>
+        <li><a href="#tokens">3 · 管理令牌</a></li>
+        <li><a href="#channel">4 · 设为渠道</a></li>
+        <li><a href="#agents">5 · 交给 Agent</a></li>
+        <li><a href="#signout">退出与切换站点</a></li>
+        <li><a href="#faq">常见问题</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="prepare">
+        <div class="eyebrow">开始前</div>
+        <h2>准备好这两样</h2>
+        <ul class="plain">
+          <li><b>站点地址</b>：你平时在浏览器里打开站点用的地址，比如 <code>https://api.example.com</code>。只写域名也可以，Geeker 会自动补全。</li>
+          <li><b>站点账号</b>：能在浏览器里登录这个站点的账号。Geeker 不会要你在客户端里输入密码。</li>
+        </ul>
+        <div class="note">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2V11M8 5v.01"/></svg>
+          <p>本指南截图里的站点叫「示例中转站」，地址是测试用的 <code>localhost:3998</code>，账号是演示账号 <code>geeker_demo</code>。实际使用时，换成你自己的站点和账号即可。</p>
+        </div>
+      </section>
+
+      <section id="login">
+        <div class="eyebrow"><span class="n">1</span>第一步</div>
+        <h2>登录站点</h2>
+        <p class="lead">打开 Geeker 时，如果还没登录任何站点，整个窗口会显示登录页，登录前其他功能都用不了。有两种登录方式，推荐用第一种。</p>
+
+        <h3>方式一：去站点授权（推荐）</h3>
+        <ol class="steps">
+          <li>在「站点地址」里填你的站点。只写域名或 <code>域名:端口</code> 也行，离开输入框后会自动变成完整地址。</li>
+          <li>保持选中「去站点授权」，点下面的 <b>去站点授权</b> 按钮。</li>
+        </ol>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker</span></div><img src="images/01-gate.jpg" alt="Geeker 登录页：左侧填写站点地址并选择登录方式，右侧是产品介绍" width="1280" height="800"></div>
+          <figcaption>登录页：左边填地址、选登录方式，右边是 Geeker 的功能介绍。</figcaption>
+        </figure>
+        <ol class="steps" start="3" style="counter-reset: s 2">
+          <li>浏览器会打开你的站点。还没登录的话，先用站点账号登录。</li>
+          <li>登录后会看到授权确认页，确认是自己的账号后点 <b>授权并继续</b>。</li>
+        </ol>
+        <div class="pair">
+          <figure>
+            <div class="shot"><div class="bar"><i></i><i></i><i></i><span>你的站点 · 登录</span></div><img src="images/03-site-login.jpg" alt="站点自己的登录页" width="1280" height="800" loading="lazy"></div>
+            <figcaption>站点自己的登录页。密码只在这里输入，不经过 Geeker。</figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><div class="bar"><i></i><i></i><i></i><span>你的站点 · 授权</span></div><img src="images/04-consent.jpg" alt="授权确认页，列出客户端将获得的权限" width="1280" height="800" loading="lazy"></div>
+            <figcaption>授权确认页：列出客户端能做的事，右上角显示当前登录的账号。</figcaption>
+          </figure>
+        </div>
+        <ol class="steps" start="5" style="counter-reset: s 4">
+          <li>浏览器显示「授权成功」后，这个页面可以关掉。回到 Geeker，登录页已经消失，直接进入概览。</li>
+        </ol>
+        <figure class="narrow-shot">
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>授权成功</span></div><img src="images/05-callback.jpg" alt="浏览器中的授权成功页面" width="1280" height="800" loading="lazy"></div>
+          <figcaption>看到这个页面就说明授权完成了，它会自动关闭。</figcaption>
+        </figure>
+        <div class="note">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13 3.6v4.1c0 3-2.1 5.4-5 6.5-2.9-1.1-5-3.5-5-6.5V3.6Z"/></svg>
+          <p>授权后，站点会给这台电脑发一个访问令牌，名字是「Desktop · 电脑名」，只能查看资料和用量、管理 API 令牌。可以随时在站点的 <b>个人设置 › 访问令牌</b> 里吊销。同一台电脑再次授权时，旧令牌会被替换，不会越积越多。</p>
+        </div>
+
+        <h3>方式二：系统令牌</h3>
+        <p>如果站点还不支持授权登录，或者授权页打不开，可以用系统令牌：</p>
+        <ol class="steps">
+          <li>在站点上打开 <b>个人设置 › 访问令牌</b>，新建一个令牌，勾选这几项权限：API 密钥（查看、编辑、查看完整密钥）、个人资料、用量。</li>
+          <li>复制生成的令牌（以 <code>nap_</code> 开头，只显示一次）。</li>
+          <li>回到 Geeker 登录页，填好站点地址，切到 <b>系统令牌</b>，粘贴后点 <b>登录</b>。</li>
+        </ol>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker</span></div><img src="images/02-gate-token.jpg" alt="登录页切换到系统令牌方式" width="1280" height="800" loading="lazy"></div>
+          <figcaption>切到「系统令牌」后，粘贴 nap_ 开头的令牌即可登录。</figcaption>
+        </figure>
+      </section>
+
+      <section id="overview">
+        <div class="eyebrow"><span class="n">2</span>第二步</div>
+        <h2>查看概览</h2>
+        <p class="lead">登录后进入左侧导航最上面的 <b>站点 › 概览</b>。顶部卡片显示当前站点和账号，下面是账户数据。</p>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker · 站点 / 概览</span></div><img src="images/06-overview.jpg" alt="概览页：账户卡片、数据卡片、每日消耗图和模型用量" width="1280" height="800" loading="lazy"></div>
+          <figcaption>概览页。右上角的天数切换（7 / 14 / 30 天）决定图表和统计的时间范围，刷新按钮会重新读取数据。</figcaption>
+        </figure>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>位置</th><th>内容</th></tr></thead>
+            <tbody>
+              <tr><td>账户卡片</td><td>站点名称和 logo（读取站点后台的设置）、登录的账号，右侧是「打开站点」和「退出登录」。</td></tr>
+              <tr><td>数据卡片</td><td>余额、累计消耗、请求数、令牌数、今日消耗、每分钟请求和 Token、所选天数内的消耗。金额按站点设置的货币显示。</td></tr>
+              <tr><td>每日消耗</td><td>每天花了多少，鼠标移到柱子上可以看具体金额和请求数。</td></tr>
+              <tr><td>模型</td><td>所选天数内各模型的消耗、请求数和 Token 数，从多到少排列。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tokens">
+        <div class="eyebrow"><span class="n">3</span>第三步</div>
+        <h2>管理令牌</h2>
+        <p class="lead">打开左侧 <b>站点 › 令牌管理</b>，这里列出你在站点上的全部 API 令牌，和站点控制台里看到的一致。</p>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker · 站点 / 令牌管理</span></div><img src="images/07-tokens.jpg" alt="令牌管理页：令牌列表，每行有复制、设为渠道和更多操作" width="1280" height="800" loading="lazy"></div>
+          <figcaption>每个令牌一行：状态、密钥前后几位、剩余额度、已用额度和分组。</figcaption>
+        </figure>
+        <ul class="plain">
+          <li><b>搜索</b>：在左上角输入名称后按回车。</li>
+          <li><b>复制密钥</b>：点行上的复制图标，复制的是完整密钥（<code>sk-</code> 开头）。</li>
+          <li><b>编辑、启用或停用、删除</b>：点行尾的「⋯」。删除后，所有用这个密钥的应用都会失效。</li>
+        </ul>
+
+        <h3>新建令牌</h3>
+        <p>点右上角 <b>新建令牌</b>，填写下面几项后点 <b>创建</b>：</p>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker · 新建令牌</span></div><img src="images/08-new-token.jpg" alt="新建令牌对话框" width="1280" height="800" loading="lazy"></div>
+          <figcaption>新建令牌：额度和到期时间用分段按钮选择，选「自定义」可以输入任意天数。</figcaption>
+        </figure>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>字段</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>名称</td><td>方便自己认，比如用途「Claude Code」。</td></tr>
+              <tr><td>分组</td><td>令牌的请求走站点的哪个分组。不同分组的模型和价格不同，不清楚就选「默认」。</td></tr>
+              <tr><td>额度</td><td>「不限额度」，或「设定额度」后填金额，用完后站点会拒绝请求。</td></tr>
+              <tr><td>到期</td><td>永不过期、1 / 7 / 30 / 90 天，或「自定义」天数，下方会显示具体到期时间。</td></tr>
+              <tr><td>模型</td><td>只允许用哪些模型，用逗号分隔；留空表示分组内全部模型。</td></tr>
+              <tr><td>IP 地址</td><td>只接受这些地址发来的请求；留空表示不限。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="channel">
+        <div class="eyebrow"><span class="n">4</span>第四步</div>
+        <h2>把令牌设为渠道</h2>
+        <p class="lead">「渠道」就是 Geeker 里的一个供应商。把令牌设为渠道后，Geeker 会用它的密钥向站点请求模型，Agent 就能用上这个令牌。每个令牌都可以单独设为一个渠道。</p>
+        <ol class="steps">
+          <li>新建令牌后会直接弹出「设为渠道」；已有的令牌，点它那一行的 <b>设为渠道</b>。</li>
+          <li>名称可以改，默认是「站点名 · 令牌名」。</li>
+          <li>勾选这个令牌要用的协议，然后点 <b>设为渠道</b>。</li>
+        </ol>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker · 设为渠道</span></div><img src="images/09-set-channel.jpg" alt="设为渠道对话框，勾选协议" width="1280" height="800" loading="lazy"></div>
+          <figcaption>勾选协议。每项下面写着 Geeker 实际会请求的地址。</figcaption>
+        </figure>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>协议</th><th>什么时候勾选</th></tr></thead>
+            <tbody>
+              <tr><td>OpenAI Chat Completions</td><td>大多数模型都支持，默认勾选。</td></tr>
+              <tr><td>OpenAI Responses</td><td>要给 Codex 用 GPT 系列模型时勾选。</td></tr>
+              <tr><td>Anthropic Messages</td><td>要给 Claude Code 用 Claude 模型时勾选。</td></tr>
+              <tr><td>Google Gemini</td><td>要用 Gemini 原生格式时勾选。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>设好后，令牌那一行会显示「渠道：…」，按钮变成「再设一个渠道」。同一个令牌也可以按不同协议再设一个渠道。</p>
+        <div class="pair">
+          <figure>
+            <div class="shot"><div class="bar"><i></i><i></i><i></i><span>令牌管理</span></div><img src="images/10-channel-row.jpg" alt="令牌行显示已设为渠道" width="1280" height="800" loading="lazy"></div>
+            <figcaption>令牌行上的「渠道」标签说明它已在使用。</figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><div class="bar"><i></i><i></i><i></i><span>模型 / 供应商</span></div><img src="images/11-providers.jpg" alt="供应商页面中新增的渠道，带站点 logo" width="1280" height="800" loading="lazy"></div>
+            <figcaption>在「供应商」页能看到新渠道，图标就是站点的 logo，模型列表已自动读取。</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="agents">
+        <div class="eyebrow"><span class="n">5</span>第五步</div>
+        <h2>交给 Agent 使用</h2>
+        <p class="lead">打开左侧 <b>使用 › Agent</b>，这里列出电脑上装的 Claude Code、Codex、Gemini CLI 等。</p>
+        <ol class="steps">
+          <li>找到要用的 Agent，打开它那一行右侧的开关，接入 Geeker。</li>
+          <li>点行上的模型选择，选刚设好的渠道里的模型。</li>
+          <li>重新打开这个 Agent，它就会通过 Geeker 使用你站点上的令牌。</li>
+        </ol>
+        <figure>
+          <div class="shot"><div class="bar"><i></i><i></i><i></i><span>Geeker · Agent</span></div><img src="images/12-agents.jpg" alt="Agent 页面，列出可接入的 Agent" width="1512" height="873" loading="lazy"></div>
+          <figcaption>Agent 页。打开开关即可接入，接入后 Agent 的模型列表里会出现 Geeker 的模型。</figcaption>
+        </figure>
+        <div class="note">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2V11M8 5v.01"/></svg>
+          <p>在 Agent 自己的模型列表里，Geeker 的模型显示在名为 <code>magpie</code> 的供应商下面，这是写进 Agent 配置的固定名称，属正常现象。</p>
+        </div>
+      </section>
+
+      <section id="signout">
+        <div class="eyebrow">管理账号</div>
+        <h2>退出与切换站点</h2>
+        <p>Geeker 同一时间只登录一个站点。在概览或令牌管理页顶部的账户卡片上：</p>
+        <ul class="plain">
+          <li><b>打开站点</b>：在浏览器中打开当前站点。</li>
+          <li><b>退出登录</b>：退出后回到登录页。要换站点，退出后用新地址重新登录即可；登录新站点会替换原来的那个。</li>
+        </ul>
+        <figure>
+          <div class="shot"><img src="images/13-signout.jpg" alt="账户卡片右侧的打开站点和退出登录按钮" loading="lazy"></div>
+          <figcaption>账户卡片右侧的两个按钮。</figcaption>
+        </figure>
+        <p>退出只会让这台电脑忘记登录状态。已经设好的渠道会保留，照常可以用；站点上的访问令牌也还在，不需要时可以去站点吊销。</p>
+      </section>
+
+      <section id="faq">
+        <div class="eyebrow">常见问题</div>
+        <h2>遇到问题时</h2>
+        <details>
+          <summary>站点地址要不要写 https://？</summary>
+          <div><p>不用。只写域名（如 <code>api.example.com</code>）或 <code>localhost:3000</code> 都行。Geeker 会自动判断站点用的是 https 还是 http，也会去掉多余的路径，并把中文冒号、斜杠等符号纠正过来。</p></div>
+        </details>
+        <details>
+          <summary>提示「这个站点还不支持 Geeker 授权登录」</summary>
+          <div><p>说明这个站点的 New API 版本还没有桌面授权接口，请联系站点管理员升级。升级之前，可以先用 <a href="#login">系统令牌</a> 登录。</p></div>
+        </details>
+        <details>
+          <summary>点了「去站点授权」，浏览器没有打开</summary>
+          <div><p>点登录页上的 <b>重新打开授权页</b>。仍然不行的话，检查默认浏览器设置，或改用系统令牌登录。授权需在 10 分钟内完成，超时后再点一次即可。</p></div>
+        </details>
+        <details>
+          <summary>突然回到了登录页</summary>
+          <div><p>站点拒绝了当前的访问令牌，通常是令牌在站点上被吊销或删除了。重新授权登录就好。</p></div>
+        </details>
+        <details>
+          <summary>渠道没有模型，或请求失败</summary>
+          <div><p>先在概览里看余额够不够，再检查令牌的分组是否有可用模型、是否设置了模型限制。也可以在令牌管理里编辑令牌，然后重新「设为渠道」。</p></div>
+        </details>
+        <details>
+          <summary>设为渠道时选错了协议</summary>
+          <div><p>点令牌那一行的「再设一个渠道」，按正确的协议再设一个，然后到「供应商」页删除选错的那个。</p></div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <footer>Geeker 使用指南 · 截图来自 Geeker 网页版，桌面版界面相同。</footer>
+</div>
+
+<script>
+// the index follows the step being read
+(() => {
+  const links = [...document.querySelectorAll(".toc a")];
+  const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+  const seen = new Map();
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : Infinity);
+    let best = null, top = Infinity;
+    for (const [id, t] of seen) if (t < top) { top = t; best = id; }
+    if (!best) return;
+    for (const a of links) a.classList.toggle("on", a === byId.get(best));
+  }, { rootMargin: "-10% 0px -70% 0px" });
+  document.querySelectorAll("main section[id]").forEach((s) => io.observe(s));
+})();
+</script>
+
+</body>
+</html>
