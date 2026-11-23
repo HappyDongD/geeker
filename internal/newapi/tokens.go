@@ -2,6 +2,7 @@ package newapi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -357,4 +358,66 @@ type PublicSite struct {
 // Public is the site with its secrets left out.
 func (s Site) Public() PublicSite {
 	return PublicSite{ID: s.ID, Name: s.Name, URL: s.URL, Logo: s.Logo, SignedIn: s.SignedIn(), Username: s.Username, TokenName: s.TokenName}
+}
+
+// MaxLogo is the most of a site's logo that is read: a provider's icon is
+// at most 1 MB (provider.MaxIcon).
+const MaxLogo = 1 << 20
+
+// FetchLogo reads the site's logo, for a provider made of one of its
+// tokens: the Logo its settings name (an http(s) address, or a data: URI),
+// else the /logo.png every New API serves. It answers the picture's bytes
+// and the address they came from. The site is the one the user signed in
+// to, so one on this computer or the local network is read too.
+func FetchLogo(ctx context.Context, s Site) ([]byte, string, error) {
+	var tries []string
+	if l := strings.TrimSpace(s.Logo); l != "" {
+		if strings.HasPrefix(l, "data:image/") {
+			if i := strings.Index(l, ";base64,"); i > 0 {
+				if b, err := base64.StdEncoding.DecodeString(l[i+len(";base64,"):]); err == nil && len(b) > 0 && len(b) <= MaxLogo {
+					return b, "", nil
+				}
+			}
+		} else if u, err := url.Parse(l); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+			tries = append(tries, l)
+		} else if strings.HasPrefix(l, "/") {
+			tries = append(tries, s.URL+l)
+		}
+	}
+	tries = append(tries, s.URL+"/logo.png")
+	// a logo may sit on a CDN behind a redirect, unlike the API: followed,
+	// to http(s) only
+	c := &http.Client{Timeout: 10 * time.Second, Transport: Client.Transport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+		if len(via) > 3 || (r.URL.Scheme != "http" && r.URL.Scheme != "https") {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}}
+	var last error = errors.New("the site has no logo")
+	for _, u := range tries {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			last = err
+			continue
+		}
+		req.Header.Set("Accept", "image/*")
+		resp, err := c.Do(req)
+		if err != nil {
+			last = err
+			continue
+		}
+		b, err := io.ReadAll(io.LimitReader(resp.Body, MaxLogo+1))
+		resp.Body.Close()
+		switch {
+		case err != nil:
+			last = err
+		case resp.StatusCode != http.StatusOK:
+			last = fmt.Errorf("%s answered %d", u, resp.StatusCode)
+		case len(b) == 0 || len(b) > MaxLogo:
+			last = fmt.Errorf("%s is no logo of at most 1 MB", u)
+		default:
+			return b, u, nil
+		}
+	}
+	return nil, "", last
 }

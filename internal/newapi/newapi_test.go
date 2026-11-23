@@ -62,6 +62,10 @@ func (f *fakeSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var body map[string]any
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	switch r.Method + " " + r.URL.Path {
+	case "GET /logo.png", "GET /brand.png":
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(append([]byte("\x89PNG\r\n\x1a\n"), []byte(r.URL.Path)...))
+		return
 	case "GET /api/status":
 		reply(w, 200, true, "", map[string]any{"system_name": "Fake Relay", "quota_per_unit": 500000})
 	case "GET " + authorizePath:
@@ -368,5 +372,27 @@ func TestResolveURLFindsTheScheme(t *testing.T) {
 	}
 	if !localHost("192.168.1.5:3000") || !localHost("[::1]:80") || !localHost("nas.local") || localHost("relay.example") {
 		t.Fatal("localHost")
+	}
+}
+
+// A channel's icon is the site's logo: the one its settings name (a path,
+// an address or a data: URI), else its /logo.png.
+func TestFetchLogo(t *testing.T) {
+	_, srv := newFakeSite(t)
+	ctx := context.Background()
+	for _, c := range []struct{ logo, want string }{
+		{"", "/logo.png"},
+		{"/brand.png", "/brand.png"},
+		{srv.URL + "/brand.png", "/brand.png"},
+		{"/missing.png", "/logo.png"},
+	} {
+		b, from, err := FetchLogo(ctx, Site{URL: srv.URL, Logo: c.logo})
+		if err != nil || !strings.HasSuffix(string(b), c.want) || !strings.HasSuffix(from, c.want) {
+			t.Errorf("logo %q: %q from %q %v", c.logo, b, from, err)
+		}
+	}
+	b, _, err := FetchLogo(ctx, Site{URL: srv.URL, Logo: "data:image/png;base64,iVBORw0KGgo="})
+	if err != nil || string(b[:4]) != "\x89PNG" {
+		t.Errorf("data URI: %q %v", b, err)
 	}
 }

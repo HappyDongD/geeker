@@ -230,6 +230,16 @@ func newAPIProvider(ctx context.Context, req newAPIRequest) (any, error) {
 			p.Gemini = u
 		}
 	}
+	// the site's own logo as the provider's icon (its settings' Logo, else
+	// its /logo.png); with none, the name's letters on a tile
+	if b, from, err := newapi.FetchLogo(ctx, s); err == nil {
+		if icon, err := provider.StoreIcon(b); err == nil {
+			p.Icon, p.IconFrom = icon, from
+		}
+	}
+	if p.Icon == "" {
+		p.Icon, _, _ = provider.IconFromURL(ctx, "", name, s.URL)
+	}
 	// the models the key is served; none read leaves the list to the
 	// provider's own model listing
 	if models, err := newapi.KeyModels(ctx, s.URL, key); err == nil {
