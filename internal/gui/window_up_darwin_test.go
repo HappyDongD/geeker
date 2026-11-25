@@ -68,7 +68,13 @@ func init() {
 			waitFor("the window is open", func() bool { return windowOpen(h.main) })
 			expect("open", true)
 
-			// covered by another window, as by the app Command-Tab went to
+			// covered by another window, as by the app Command-Tab went to.
+			// The window is given a size well inside any screen first: at
+			// its first size (1280×820 in Geeker) it fills a CI Mac's small
+			// screen, and a cover reaching past the screen's edges is kept
+			// on it by macOS, so the window was never wholly covered
+			application.InvokeSync(func() { h.main.SetSize(660, 600); h.main.Center() })
+			waitFor("the window is 660×600", func() bool { w, ht := h.main.Size(); return w <= 662 && ht <= 602 })
 			var cover *application.WebviewWindow
 			application.InvokeSync(func() {
 				x, y := h.main.Position()
