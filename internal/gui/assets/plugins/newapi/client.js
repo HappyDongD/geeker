@@ -1,7 +1,8 @@
-// The newapi plugin's two pages, first in the sidebar under Sites:
-// Overview, the signed-in site's account at a glance, and Token
-// management, its API tokens, each of which can be made a provider (a
-// channel) of its own.
+// The newapi plugin's three pages, first in the sidebar under Sites:
+// Overview, the signed-in site's account at a glance, Token management,
+// its API tokens, each of which can be made a provider (a channel) of its
+// own, and Usage logs, each request the site counted, as its own page
+// shows them.
 //
 // magpie is signed in to one site at a time, and nothing else in the
 // window can be used until it is (page.js's gate). This file registers the
@@ -41,6 +42,26 @@ magpie.plugin("newapi", (ctx) => {
   <div class="list na-card" id="naWhoTokens"></div>
   <div class="na-body" id="naTokens"></div>`,
     open: () => window.naOpen?.("tokens"),
+    relang: () => window.naDraw?.(),
+  });
+  ctx.slots.add("page", {
+    key: "logs",
+    title: "Usage logs",
+    html: `
+  <div class="usage-head na-head">
+    <div class="segs" id="naLogRange"></div>
+    <button class="sess-pick na-type" id="naLogType" type="button"></button>
+    <span class="grow"></span>${refresh}
+  </div>
+  <div class="list na-card" id="naWhoLogs"></div>
+  <div class="na-head na-filters">
+    <input class="sess-filter" id="naLogToken" type="search" spellcheck="false" autocomplete="off" placeholder="Token name" data-tp>
+    <input class="sess-filter" id="naLogModel" type="search" spellcheck="false" autocomplete="off" placeholder="Model name" data-tp>
+    <input class="sess-filter" id="naLogGroup" type="search" spellcheck="false" autocomplete="off" placeholder="Group name" data-tp>
+    <input class="sess-filter" id="naLogReq" type="search" spellcheck="false" autocomplete="off" placeholder="Request ID" data-tp>
+  </div>
+  <div class="na-body" id="naLogs"></div>`,
+    open: () => window.naOpen?.("logs"),
     relang: () => window.naDraw?.(),
   });
 });

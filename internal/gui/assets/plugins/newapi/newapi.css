@@ -135,3 +135,36 @@ html.na-checking body > * { visibility: hidden; }
   .na-gate-art { display: none; }
   .na-gate-card { padding: calc(var(--top-h, 46px) + 16px) 28px 32px; }
 }
+
+/* Usage logs: the filters under the head, then the site's own table,
+   which scrolls sideways when the window is narrow */
+.na-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.na-filters .sess-filter { flex: 1 1 140px; min-width: 0; }
+.na-head .na-type { flex: none; }
+.na-logs-wrap { overflow-x: auto; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.na-logs { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.na-logs th { position: sticky; top: 0; padding: 8px 10px; text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); white-space: nowrap; background: var(--card); border-bottom: 1px solid var(--line); }
+.na-logs td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.na-logs tbody tr:last-child td { border-bottom: 0; }
+.na-logs tbody tr { cursor: default; }
+.na-logs tbody tr:hover td { background: var(--pill); }
+.na-logs td.na-none { text-align: center; color: var(--muted); padding: 24px; }
+.na-logs .na-pill { display: inline-block; margin-top: 3px; }
+.na-logs .na-strong { font-weight: 500; white-space: nowrap; }
+.na-logs .na-dim, .na-timed .na-dim { color: var(--muted); font-size: 11.5px; }
+.na-mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.na-logs .na-content { color: var(--fg-2); overflow-wrap: anywhere; }
+.na-logs .na-detail { max-width: 260px; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.na-timed { white-space: nowrap; }
+.na-timed .ok, .na-pill.t2, .na-pill.t1 { color: var(--green, #2a2); }
+.na-timed .warn { color: var(--amber); }
+.na-timed .bad, .na-pill.bad, .na-pill.t5, .na-warn { color: var(--red); }
+.na-pill.t2, .na-pill.t1 { background: color-mix(in srgb, var(--green, #2a2) 14%, transparent); }
+.na-pill.t5, .na-pill.bad { background: color-mix(in srgb, var(--red) 12%, transparent); }
+.na-pill.t6 { background: color-mix(in srgb, var(--accent, #36c) 14%, transparent); color: var(--accent, #36c); }
+.na-pill.t3, .na-pill.t4 { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+.na-log-sheet { min-width: min(560px, 92vw); }
+.na-log-grid { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; font-size: 12.5px; max-height: 60vh; overflow-y: auto; }
+.na-log-k { color: var(--muted); }
+.na-log-v { display: flex; align-items: flex-start; gap: 6px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.na-log-v .copy { flex: none; }

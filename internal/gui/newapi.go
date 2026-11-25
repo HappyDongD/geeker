@@ -66,6 +66,7 @@ type newAPIRequest struct {
 	Days    int               `json:"days"`
 	Input   newapi.TokenInput `json:"input"`
 	Formats []string          `json:"formats"`
+	Log     newapi.LogQuery   `json:"log"`
 }
 
 // newAPIFormats are the protocols a token can be made a provider in, and
@@ -152,6 +153,8 @@ func newAPIAction(ctx context.Context, action string, req newAPIRequest) (any, e
 	case "token-key":
 		key, err := newapi.RevealKey(ctx, req.Site, req.ID)
 		return map[string]string{"key": key}, err
+	case "logs":
+		return newapi.Logs(ctx, req.Site, req.Log)
 	case "groups":
 		return newapi.Groups(ctx, req.Site)
 	case "models":

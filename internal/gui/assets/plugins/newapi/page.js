@@ -2,10 +2,10 @@
 // (el, t, api, svg, segs, input, tick, openModal, openRowMenu,
 // openProtoMenu, copy, status, show). magpie is signed in to one New API
 // site at a time. Until it is, the gate covers the whole window and
-// nothing behind it can be reached (naGate). Signed in, two pages lead the
-// sidebar: Overview, the account at a glance, and Token management, the
+// nothing behind it can be reached (naGate). Signed in, three pages lead
+// the sidebar: Overview, the account at a glance, Token management, the
 // account's API tokens, each of which can be made a provider (a channel)
-// of its own. Every call goes through /api/newapi, so the page never holds
+// of its own, and Usage logs, each request the site counted. Every call goes through /api/newapi, so the page never holds
 // the sign-in; a token's key is asked for only when the user copies it or
 // makes it a provider.
 
@@ -17,7 +17,10 @@ const NA_FORMATS = [
 ];
 // the state both pages share: the site signed in to, the main sites the
 // gate offers, the page shown, and what was last read
-const na = { site: null, presets: [], page: "site", days: 7, overview: null, tokens: null, providers: {}, keyword: "", pageNo: 1, loading: false, error: "", seq: 0 };
+const na = { site: null, presets: [], page: "site", days: 7, overview: null, tokens: null, providers: {}, keyword: "", pageNo: 1, loading: false, error: "", seq: 0,
+  // Usage logs: the page read, its filters (as the site's own page has
+  // them) and the page of rows
+  logs: null, logPage: 1, lq: { range: "today", type: 0, token_name: "", model_name: "", group: "", request_id: "" } };
 
 const naCall = (action, body) => api("newapi/" + action, { site: na.site?.id, ...body });
 
@@ -45,6 +48,7 @@ async function naLoad(quiet) {
   if (!quiet) { na.loading = true; naDraw(); }
   try {
     if (page === "site" || !na.overview) na.overview = await naCall("overview", { days: na.days });
+    if (page === "logs") na.logs = await naCall("logs", { log: naLogQuery() });
     if (page === "tokens") {
       const r = await naCall("tokens", { page: na.pageNo, size: 50, keyword: na.keyword });
       na.tokens = r.page;
@@ -63,7 +67,7 @@ async function naLoad(quiet) {
 
 window.naDraw = naDraw;
 function naDraw() {
-  for (const [whoId, bodyId, page] of [["#naWho", "#naOverview", "site"], ["#naWhoTokens", "#naTokens", "tokens"]]) {
+  for (const [whoId, bodyId, page] of [["#naWho", "#naOverview", "site"], ["#naWhoTokens", "#naTokens", "tokens"], ["#naWhoLogs", "#naLogs", "logs"]]) {
     const who = $(whoId), body = $(bodyId);
     if (!who || !body) continue;
     const view = who.closest(".view");
@@ -82,6 +86,8 @@ function naDraw() {
         days.replaceWith(box);
       }
       $("#naDays").hidden = !na.site;
+    } else if (page === "logs") {
+      naDrawLogHead();
     } else {
       const q = $("#naQ");
       q.value = na.keyword;
@@ -93,6 +99,7 @@ function naDraw() {
     if (!na.site) continue;
     if (na.error) body.append(el("p", "na-error", na.error));
     if (page === "site") naDrawOverview(body);
+    else if (page === "logs") naDrawLogs(body);
     else naDrawTokens(body);
   }
 }
@@ -242,6 +249,256 @@ function naDrawOverview(body) {
   }
   body.append(list);
   if (o.errors) body.append(el("p", "na-note", t("Some figures couldn't be read: {why}", { why: Object.values(o.errors).join("; ") })));
+}
+
+// --- Usage logs ----------------------------------------------------------
+
+// The account's usage log, as the site's own Usage logs page shows it
+// (web/default features/usage-logs): each request's time and type, token
+// and group, model, stream and speed, tokens in and out, cost, first
+// token and duration, and its details; filtered by time, type, token,
+// model, group and request ID, with what the filters spent and the last
+// minute's pace above.
+
+// the log's types, as the site numbers them (model/log.go)
+const NA_LOG_TYPES = [[0, "All types"], [1, "Top-up"], [2, "Consumption"], [3, "Management"], [4, "System event"], [5, "Error"], [6, "Refund"], [7, "Invite reward"], [8, "Activity reward"], [9, "Sign-in"]];
+// a row with tokens and a cost (use, error, refund), and one timed
+const NA_LOG_SPENT = [0, 2, 5, 6], NA_LOG_TIMED = [2, 5];
+
+// naLogQuery: the filters as the site reads them; the time range ends an
+// hour from now, as the site's own page's does, so a row just written
+// isn't missed for a clock a little ahead
+function naLogQuery() {
+  const q = na.lq, now = Math.floor(Date.now() / 1000);
+  let start;
+  if (q.range === "today") { const d = new Date(); d.setHours(0, 0, 0, 0); start = Math.floor(d / 1000); }
+  else start = now - (+q.range) * 86400;
+  return { page: na.logPage, size: 50, type: q.type, start, end: now + 3600, token_name: q.token_name, model_name: q.model_name, group: q.group, request_id: q.request_id };
+}
+
+function naDrawLogHead() {
+  const range = $("#naLogRange"), sig = locale + na.lq.range;
+  if (range.dataset.sig !== sig) {
+    const box = segs([["today", t("Today")], ["7", t("7 days")], ["14", t("14 days")], ["30", t("30 days")]], na.lq.range, (v) => { na.lq.range = v; box.dataset.sig = locale + v; na.logPage = 1; naLoad(); });
+    box.id = "naLogRange";
+    box.dataset.sig = sig;
+    range.replaceWith(box);
+  }
+  $("#naLogRange").hidden = !na.site;
+  const type = $("#naLogType");
+  type.textContent = t(NA_LOG_TYPES.find(([v]) => v === na.lq.type)?.[1] || "All types");
+  type.onclick = () => openProtoMenu(type, NA_LOG_TYPES.map(([v, name]) => ({ v, name: t(name), note: "" })), na.lq.type, (v) => { na.lq.type = v; na.logPage = 1; naLoad(); }, "Log type");
+  // the text filters: Enter reads, clearing one reads again
+  for (const [id, key] of [["#naLogToken", "token_name"], ["#naLogModel", "model_name"], ["#naLogGroup", "group"], ["#naLogReq", "request_id"]]) {
+    const f = $(id);
+    if (document.activeElement !== f) f.value = na.lq[key];
+    f.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") { na.lq[key] = f.value.trim(); na.logPage = 1; naLoad(); } };
+    f.onsearch = () => { if (!f.value && na.lq[key]) { na.lq[key] = ""; na.logPage = 1; naLoad(); } };
+  }
+}
+
+// naLogOther: a row's details, which the site sends as a JSON string
+function naLogOther(l) {
+  try { return JSON.parse(l.other || "{}") || {}; } catch { return {}; }
+}
+
+// naLogMoney: a row's cost as the site's page writes it, to 6 places
+// under one and 4 above, with no trailing zeros
+function naLogMoney(quota, st) {
+  st = st || {};
+  const per = st.quota_per_unit || 500000;
+  const type = st.quota_display_type || (st.display_in_currency === false ? "TOKENS" : "USD");
+  if (type === "TOKENS") return (quota || 0).toLocaleString();
+  let v = (quota || 0) / per, sym = "$";
+  if (type === "CNY") { v *= st.usd_exchange_rate || 7.3; sym = "¥"; }
+  else if (type === "CUSTOM") { v *= st.custom_currency_exchange_rate || 1; sym = (st.custom_currency_symbol || "¤") + " "; }
+  return sym + v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: Math.abs(v) >= 1 ? 4 : 6 });
+}
+
+// naSecs: a span the site's way, 2.4s or 1m 5s
+function naSecs(s) {
+  if (s < 60) return (Math.round(s * 10) / 10) + "s";
+  return Math.floor(s / 60) + "m " + Math.round(s % 60) + "s";
+}
+
+const naLogTime = (sec) => {
+  const d = new Date(sec * 1000), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+};
+
+// the group's rate the row was charged at, when not 1: the user's own
+// rate in the group, else the group's
+function naLogRatio(o) {
+  const r = o.user_group_ratio !== undefined && o.user_group_ratio !== -1 ? o.user_group_ratio : o.group_ratio;
+  return r !== undefined && r !== 1 ? r + "x" : "";
+}
+
+function naDrawLogs(body) {
+  const p = na.logs;
+  if (!p) { if (na.loading) naSkeleton(body, 4, 6); return; }
+  const st = na.overview?.status;
+  const stats = el("section", "stats na-stats");
+  stats.append(
+    naKPI(naLogMoney(p.stat.quota, st), t("Spent in this time")),
+    naKPI(naLogMoney(p.stat.refund_quota, st), t("Refunded")),
+    naKPI(naNum(p.stat.rpm), "RPM", t("Requests a minute")),
+    naKPI(naNum(p.stat.tpm), "TPM", t("Tokens a minute")),
+  );
+  body.append(stats);
+  if (p.statError) body.append(el("p", "na-note", t("Some figures couldn't be read: {why}", { why: p.statError })));
+  const wrap = el("div", "na-logs-wrap");
+  const table = el("table", "na-logs");
+  const head = el("tr");
+  for (const h of ["Time", "Token", "Model", "Stream", "Tokens", "Cost", "Timing", "Details"]) head.append(el("th", "", t(h)));
+  table.append(el("thead"));
+  table.tHead.append(head);
+  const tb = el("tbody");
+  if (!p.items.length) {
+    const r = el("tr"), c = el("td", "na-none", t("No logs in this time"));
+    c.colSpan = 8;
+    r.append(c);
+    tb.append(r);
+  }
+  for (const l of p.items) tb.append(naLogRow(l, st));
+  table.append(tb);
+  wrap.append(table);
+  body.append(wrap);
+  const pages = Math.max(1, Math.ceil(Math.min(p.total, 10000) / (p.page_size || 50)));
+  const nav = el("div", "na-pages");
+  if (pages > 1) {
+    const prev = el("button", "text", "‹");
+    prev.disabled = na.logPage <= 1;
+    prev.onclick = () => { na.logPage--; naLoad(); };
+    const next = el("button", "text", "›");
+    next.disabled = na.logPage >= pages;
+    next.onclick = () => { na.logPage++; naLoad(); };
+    nav.append(prev, el("span", "", `${na.logPage} / ${pages}`), next);
+  }
+  nav.append(el("span", "", t("{n} rows", { n: p.total >= 10000 ? "10000+" : naNum(p.total) })));
+  body.append(nav);
+}
+
+function naLogRow(l, st) {
+  const o = naLogOther(l), r = el("tr");
+  r.onclick = () => naLogDetails(l, st);
+  const spent = NA_LOG_SPENT.includes(l.type), timed = NA_LOG_TIMED.includes(l.type);
+  const typeName = NA_LOG_TYPES.find(([v]) => v === l.type)?.[1] || "Unknown";
+  const cell = (...kids) => { const c = el("td"); c.append(...kids.filter(Boolean)); r.append(c); return c; };
+  const line = (cls, text) => el("div", cls, text);
+
+  cell(line("na-mono", naLogTime(l.created_at)), el("span", "na-pill t" + l.type, t(typeName)));
+  if (!spent) {
+    // a top-up, a sign-in…: the site's own words for it, across the row
+    const c = el("td", "na-content", l.content || "—");
+    c.colSpan = 7;
+    r.append(c);
+    return r;
+  }
+  const grp = l.group || o.group || "";
+  cell(line("na-strong", l.token_name || "—"), grp && line("na-dim", [grp, naLogRatio(o)].filter(Boolean).join(" · ")));
+  cell(line("na-strong", l.model_name || "—"));
+  if (timed) {
+    const tps = l.use_time > 0 ? Math.round(l.completion_tokens / l.use_time) : 0;
+    const bad = o.stream_status && o.stream_status.status && o.stream_status.status !== "ok";
+    cell(el("span", "na-pill" + (bad ? " bad" : ""), t(o.is_task ? "Async" : l.is_stream ? "Stream" : "Non-stream")), tps ? line("na-dim", tps + " t/s") : null);
+  } else cell(line("na-dim", "—"));
+  const write = (o.cache_creation_tokens_5m || 0) + (o.cache_creation_tokens_1h || 0) || o.cache_creation_tokens || 0;
+  if (l.prompt_tokens || l.completion_tokens) {
+    cell(line("na-mono", `${(l.prompt_tokens || 0).toLocaleString()} / ${(l.completion_tokens || 0).toLocaleString()}`),
+      o.cache_tokens || write ? line("na-dim", [o.cache_tokens ? t("Cache read {n}", { n: o.cache_tokens.toLocaleString() }) : "", write ? t("written {n}", { n: write.toLocaleString() }) : ""].filter(Boolean).join(" · ")) : null);
+  } else cell(line("na-dim", "—"));
+  cell(o.billing_source === "subscription" ? el("span", "na-pill s1", t("Paid by subscription")) : line("na-mono", naLogMoney(l.quota, st)));
+  if (timed) {
+    const c = cell();
+    if (l.is_stream) c.append(naTimed(t("First token"), o.frt > 0 ? o.frt / 1000 : 0, naFirstColor(o.frt / 1000)));
+    c.append(naTimed(t("Duration"), l.use_time, naUseColor(l)));
+  } else cell(line("na-dim", "—"));
+  cell(line("na-detail", naLogSummary(l, o)));
+  return r;
+}
+
+function naTimed(label, secs, color) {
+  const d = el("div", "na-timed");
+  d.append(el("span", "na-dim", label + " "), el("span", "na-mono " + (secs ? color : "na-dim"), secs ? naSecs(secs) : "N/A"));
+  return d;
+}
+// the site's colours: the first token under 5s is good, under 10s slow
+const naFirstColor = (s) => (s < 5 ? "ok" : s < 10 ? "warn" : "bad");
+// a short reply is judged by its time, a long one by its speed
+function naUseColor(l) {
+  if ((l.completion_tokens || 0) < 100) return l.use_time < 10 ? "ok" : l.use_time < 30 ? "warn" : "bad";
+  const tps = l.use_time > 0 ? l.completion_tokens / l.use_time : Infinity;
+  return tps >= 30 ? "ok" : tps >= 15 ? "warn" : "bad";
+}
+
+// naLogSummary: how the row was charged, in a line
+function naLogSummary(l, o) {
+  if (l.type === 6) return t("Async task refund");
+  if (l.type !== 2) return l.content || "—";
+  if (o.model_price > 0) return t("Per call · {price}", { price: "$" + o.model_price });
+  if (o.model_ratio !== undefined) {
+    const inp = o.model_ratio * 2, out = inp * (o.completion_ratio ?? 1);
+    return t("Input ${in} · output ${out} per 1M tokens", { in: +inp.toFixed(6), out: +out.toFixed(6) });
+  }
+  return l.content || "—";
+}
+
+// naLogDetails: everything the site says of a row, in a sheet
+function naLogDetails(l, st) {
+  const o = naLogOther(l);
+  const ed = el("div", "editor na-editor na-log-sheet");
+  const head = el("div", "ehead");
+  head.append(el("b", "", t("Log details")));
+  ed.append(head);
+  const typeName = NA_LOG_TYPES.find(([v]) => v === l.type)?.[1] || "Unknown";
+  const write = (o.cache_creation_tokens_5m || 0) + (o.cache_creation_tokens_1h || 0) || o.cache_creation_tokens || 0;
+  const rows = [
+    ["Time", naLogTime(l.created_at)],
+    ["Log type", t(typeName)],
+    ["Request ID", l.request_id, true],
+    ["Upstream request ID", l.upstream_request_id, true],
+    ["Token", l.token_name],
+    ["Group name", [l.group || o.group, naLogRatio(o)].filter(Boolean).join(" · ")],
+    ["Model", l.model_name],
+    ["Request path", o.request_path],
+    ["Reasoning effort", o.reasoning_effort],
+    ["Stream", NA_LOG_TIMED.includes(l.type) ? t(o.is_task ? "Async" : l.is_stream ? "Stream" : "Non-stream") : ""],
+    ["First token", o.frt > 0 ? naSecs(o.frt / 1000) : ""],
+    ["Duration", NA_LOG_TIMED.includes(l.type) ? naSecs(l.use_time || 0) : ""],
+    ["Input tokens", l.prompt_tokens ? l.prompt_tokens.toLocaleString() : ""],
+    ["Output tokens", l.completion_tokens ? l.completion_tokens.toLocaleString() : ""],
+    ["Cache read tokens", o.cache_tokens ? o.cache_tokens.toLocaleString() : ""],
+    ["Cache write tokens", write ? write.toLocaleString() : ""],
+    ["Billing", NA_LOG_SPENT.includes(l.type) ? naLogSummary(l, o) : ""],
+    ["Model ratio", o.model_ratio !== undefined ? String(o.model_ratio) : ""],
+    ["Completion ratio", o.completion_ratio !== undefined ? String(o.completion_ratio) : ""],
+    ["Cache ratio", o.cache_ratio !== undefined && o.cache_tokens ? String(o.cache_ratio) : ""],
+    ["Cost", NA_LOG_SPENT.includes(l.type) ? (o.billing_source === "subscription" ? t("Paid by subscription") : naLogMoney(l.quota, st)) : ""],
+    ["IP", l.ip],
+    ["Content", l.content],
+  ];
+  const grid = el("div", "na-log-grid");
+  for (const [label, value, copyable] of rows) {
+    if (value === undefined || value === null || value === "") continue;
+    const v = el("div", "na-log-v", value);
+    if (copyable) {
+      const b = el("button", "copy");
+      b.title = t("Copy");
+      b.append(svg(COPY_ICON, 12, 1.5));
+      b.onclick = (e) => { e.stopPropagation(); copy(value, t(label), b); };
+      v.append(b);
+    }
+    grid.append(el("div", "na-log-k", t(label)), v);
+  }
+  if (o.is_system_prompt_overwritten) grid.append(el("div", "na-log-k", ""), el("div", "na-log-v na-warn", t("The site overwrote the system prompt")));
+  ed.append(grid);
+  const bar = el("div", "bar");
+  const done = el("button", "text primary", t("Done"));
+  done.onclick = (e) => { e.stopPropagation(); closeModal(); };
+  bar.append(el("span", "grow"), done);
+  ed.append(bar);
+  openModal(ed);
+  done.focus();
 }
 
 // --- Tokens ------------------------------------------------------------
