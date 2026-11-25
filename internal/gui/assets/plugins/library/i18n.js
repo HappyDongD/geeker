@@ -1232,7 +1232,6 @@ magpie.strings({
     "Earlier versions": "之前的版本",
     "Version {n}": "版本 {n}",
     "Saved from the page": "由页面保存",
-    "Delete {name}?": "删除 {name}？",
     "Its link stops working, with every version it has.": "它的链接和所有版本都会失效。",
     "Share…": "分享…",
     "Copy shared link": "复制分享链接",
@@ -1245,7 +1244,6 @@ magpie.strings({
     "Its shared link stops working. It stays on this computer.": "它的分享链接会失效，但它仍保留在这台电脑上。",
     "{name} isn't shared any more": "{name} 已停止分享",
     "Its link and its shared link stop working, with every version it has.": "它的链接、分享链接和所有版本都会失效。",
-    "{name} deleted": "已删除 {name}",
   },
   "zh-TW": {
     "Set in {project}'s .codex/config.toml. Whether a session loaded it is unknown.": "在 {project} 的 .codex/config.toml 中設定。工作階段是否載入了它未知。",
@@ -2478,7 +2476,6 @@ magpie.strings({
     "Earlier versions": "之前的版本",
     "Version {n}": "版本 {n}",
     "Saved from the page": "由頁面儲存",
-    "Delete {name}?": "刪除 {name}？",
     "Its link stops working, with every version it has.": "它的連結和所有版本都會失效。",
     "Share…": "分享…",
     "Copy shared link": "複製分享連結",
@@ -2491,7 +2488,6 @@ magpie.strings({
     "Its shared link stops working. It stays on this computer.": "它的分享連結會失效，但它仍保留在這台電腦上。",
     "{name} isn't shared any more": "{name} 已停止分享",
     "Its link and its shared link stop working, with every version it has.": "它的連結、分享連結和所有版本都會失效。",
-    "{name} deleted": "已刪除 {name}",
   },
   ja: {
     "Set in {project}'s .codex/config.toml. Whether a session loaded it is unknown.": "{project} の .codex/config.toml で設定されています。セッションで読み込まれたかは不明です。",
@@ -3724,7 +3720,6 @@ magpie.strings({
     "Earlier versions": "以前のバージョン",
     "Version {n}": "バージョン {n}",
     "Saved from the page": "ページから保存",
-    "Delete {name}?": "{name} を削除しますか？",
     "Its link stops working, with every version it has.": "リンクとすべてのバージョンが使えなくなります。",
     "Share…": "共有…",
     "Copy shared link": "共有リンクをコピー",
@@ -3737,7 +3732,6 @@ magpie.strings({
     "Its shared link stops working. It stays on this computer.": "共有リンクは使えなくなります。このコンピュータには残ります。",
     "{name} isn't shared any more": "{name} の共有を停止しました",
     "Its link and its shared link stop working, with every version it has.": "リンクと共有リンク、すべてのバージョンが使えなくなります。",
-    "{name} deleted": "{name} を削除しました",
   },
   de: {
     "Set in {project}'s .codex/config.toml. Whether a session loaded it is unknown.": "In der .codex/config.toml von {project} gesetzt. Ob eine Sitzung es geladen hat, ist unbekannt.",
@@ -4970,7 +4964,6 @@ magpie.strings({
     "Earlier versions": "Frühere Versionen",
     "Version {n}": "Version {n}",
     "Saved from the page": "Von der Seite gespeichert",
-    "Delete {name}?": "{name} löschen?",
     "Its link stops working, with every version it has.": "Der Link und alle Versionen funktionieren dann nicht mehr.",
     "Share…": "Teilen …",
     "Copy shared link": "Geteilten Link kopieren",
@@ -4983,6 +4976,5 @@ magpie.strings({
     "Its shared link stops working. It stays on this computer.": "Sein geteilter Link funktioniert nicht mehr. Auf diesem Computer bleibt es erhalten.",
     "{name} isn't shared any more": "{name} wird nicht mehr geteilt",
     "Its link and its shared link stop working, with every version it has.": "Sein Link und sein geteilter Link funktionieren nicht mehr, mit allen Versionen.",
-    "{name} deleted": "{name} gelöscht",
   },
 });

@@ -5620,6 +5620,8 @@ const I18N = {
     "this agent is shown other providers and groups only": "这个 Agent 只显示其他提供商和路由组",
     "not picked for this agent, which is shown only the models picked for it": "没有为这个 Agent 选中（它只显示选中的模型）",
     "taken out of this agent's model list": "已从这个 Agent 的模型列表中移除",
+    "Delete {name}?": "删除 {name}？",
+    "{name} deleted": "已删除 {name}",
   },
   "zh-TW": {
     "disabled": "已停用",
@@ -11222,6 +11224,8 @@ const I18N = {
     "this agent is shown other providers and groups only": "這個 Agent 只顯示其他供應商和路由組",
     "not picked for this agent, which is shown only the models picked for it": "沒有為這個 Agent 選取（它只顯示選取的模型）",
     "taken out of this agent's model list": "已從這個 Agent 的模型列表中移除",
+    "Delete {name}?": "刪除 {name}？",
+    "{name} deleted": "已刪除 {name}",
   },
   ja: {
     "disabled": "無効",
@@ -16826,6 +16830,8 @@ const I18N = {
     "this agent is shown other providers and groups only": "このエージェントには他のプロバイダーとグループだけが表示されます",
     "not picked for this agent, which is shown only the models picked for it": "このエージェント用に選ばれていません（選んだモデルだけを表示中）",
     "taken out of this agent's model list": "このエージェントのモデル一覧から外されています",
+    "Delete {name}?": "{name} を削除しますか？",
+    "{name} deleted": "{name} を削除しました",
   },
   de: {
     "disabled": "deaktiviert",
@@ -22430,6 +22436,8 @@ const I18N = {
     "this agent is shown other providers and groups only": "dieser Agent zeigt nur andere Anbieter und Weiterleitungsgruppen",
     "not picked for this agent, which is shown only the models picked for it": "für diesen Agent nicht ausgewählt (er zeigt nur ausgewählte Modelle)",
     "taken out of this agent's model list": "aus der Modellliste dieses Agents entfernt",
+    "Delete {name}?": "{name} löschen?",
+    "{name} deleted": "{name} gelöscht",
   },
 };
 
