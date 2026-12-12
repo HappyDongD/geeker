@@ -14,6 +14,7 @@ name: Geeker build
 
 on:
   push:
+    branches: [main]
     tags:
       - 'v*'
   workflow_dispatch:
@@ -125,6 +126,51 @@ jobs:
           name: Geeker-linux-amd64
           path: dist/Geeker-linux-amd64
           retention-days: 14
+
+  upload-r2:
+    name: Upload Geeker to R2
+    if: github.repository == 'HappyDongD/geeker' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [macos, windows, linux]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Geeker-*
+          path: dist
+          merge-multiple: true
+      - name: Upload five builds and verify public downloads
+        working-directory: dist
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          BUCKET: ${{ vars.R2_BUCKET }}
+          PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_ACCESS_KEY_ID:?Missing R2_ACCESS_KEY_ID}" "${AWS_SECRET_ACCESS_KEY:?Missing R2_SECRET_ACCESS_KEY}"
+          : "${ENDPOINT:?Missing R2_ENDPOINT}" "${BUCKET:?Missing R2_BUCKET}" "${PUBLIC_URL:?Missing R2_PUBLIC_URL}"
+          prefix="beta/$GITHUB_SHA/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            [[ $GITHUB_REF_NAME =~ ^v[0-9][A-Za-z0-9.+_-]*$ ]] || exit 1
+            prefix="releases/$GITHUB_REF_NAME/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          fi
+          files=(Geeker-macos-{arm64,amd64}.zip Geeker-windows-{amd64,arm64}.exe Geeker-linux-amd64)
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS
+          for file in "${files[@]}" SHA256SUMS; do
+            aws --endpoint-url "$ENDPOINT" s3 cp "$file" "s3://$BUCKET/$prefix/$file" --only-show-errors
+            url="$PUBLIC_URL/$prefix/$file"
+            curl -fsS --retry 3 --retry-all-errors -o "$RUNNER_TEMP/download" "$url"
+            cmp "$file" "$RUNNER_TEMP/download"
+            echo "- [$file]($url)" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   release:
     name: Publish the release

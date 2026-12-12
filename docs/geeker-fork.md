@@ -70,6 +70,10 @@ Geeker 启动时必须先登录一个 New API 站点（门禁覆盖整个窗口�
 | Geeker 自己的构建：手动运行或推 `v*` tag，构建 macOS（Apple silicon `macos-latest`、Intel `macos-15-intel`）、Windows（x64、arm64）、Linux x64，无签名，tag 时发布到 GitHub Release | `.github/workflows/geeker-build.yml` |
 | magpie 自己的 workflow 只在 `yetone/magpie` 运行（`if: github.repository == 'yetone/magpie'`） | `release.yml`、`docker.yml`、`notes-mirror.yml`、`privacy-filter.yml`、`ui-preview.yml` |
 
+`HappyDongD/geeker` 的 `main` 推送和手动构建上传到 R2 的 `beta/<提交>/<运行号>-<尝试号>/`，版本标签上传到 `releases/<版本>/<运行号>-<尝试号>/`。五个文件全部构建成功才上传，逐个经公开域名下载比对，最后上传 `SHA256SUMS`。下载链接在 Actions 运行摘要中。这不改变客户端更新源。
+
+GitHub Actions 仓库变量：`R2_ENDPOINT`（含账户和区域的 S3 地址）、`R2_BUCKET`、`R2_PUBLIC_URL`（末尾不带斜杠）。仓库 Secrets：`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，仅授予目标桶对象读写权限。
+
 ## 合并上游时的检查
 
 1. `git diff origin/main...HEAD --stat` 对照本文，确认上面每一项还在。
