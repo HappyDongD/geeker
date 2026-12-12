@@ -59,14 +59,15 @@ var adminRoutes = []adminRoute{
 // adminGroupActions are the Routing page's actions on its groups (#6307):
 // saving one (its members, combos of groups and each member's account
 // among them), removing, copying, switching, ordering, picking a Manual
-// group's member, the defaults every group follows, a template, and a
-// group shared as text or imported from it. Not "found" and "skip": they
+// group's member, the defaults every group follows, a template, a group
+// shared as text or imported from it, and a found group brought back
+// ("show") or given back to magpie ("refind"). Not "found" and "skip": they
 // are the page's switch for groups magpie finds, and moving the agents
 // set to one rewrites this computer's agents. "create" and "update" are
 // the API's own, served by adminGroupWrite before they reach "save".
 var adminGroupActions = []string{
 	"save", "delete", "copy", "switch", "arrange", "pick", "defaults",
-	"template", "share", "import", "show",
+	"template", "share", "import", "show", "refind",
 }
 
 // adminProviderActions are the provider actions the API takes: saving and
@@ -75,8 +76,8 @@ var adminGroupActions = []string{
 // actions on this computer's apps (show, move, adopt, restartapp, …).
 var adminProviderActions = []string{
 	"save", "delete", "on", "off", "name", "efforts", "images", "arrange",
-	"accountmodels", "keylisted", "accountcap", "accountname", "windowcap",
-	"accountconcurrency", "keyspendcap", "keyownbalance", "keybalancerefill",
+	"accountmodels", "agentaccount", "keylisted", "accountcap", "accountname", "windowcap",
+	"accountconcurrency", "keyspendcap", "budget", "keyownbalance", "keybalancerefill",
 	"keyexpiring", "accountweight", "route", "affinity", "sink", "usefirst",
 	"test", "teststop", "detect", "balance", "models", "list",
 }
@@ -84,8 +85,8 @@ var adminProviderActions = []string{
 // adminKeyActions are access.Update's actions but "admin-key" and "copy-key".
 var adminKeyActions = []string{
 	"add-key", "rotate-key", "rename-key", "limit-key", "reset-limit-key",
-	"models-key", "aliases-key", "accounts-key", "mcp-key", "quotas-key",
-	"concurrency-key", "tier-key", "routing-key", "redact-key", "issuer-key", "access-key",
+	"models-key", "aliases-key", "accounts-key", "mcp-key", "quotas-key", "kinds-key",
+	"concurrency-key", "sessions-key", "tier-key", "routing-key", "redact-key", "issuer-key", "access-key",
 	"on-key", "off-key", "remove-key", "move-key",
 }
 

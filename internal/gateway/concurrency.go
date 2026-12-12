@@ -41,24 +41,70 @@ type lanes struct {
 	ended map[string]time.Time
 	turns map[string]int // how many turns each has had come back
 	idles int            // turns waiting in idle, for tests
-	// planned is each's turns found not near a usage cap that haven't
-	// taken their lane yet: out on it already, for out and idle (#6958)
+	// planned is each's turns found not near a usage cap, or let in near
+	// it, that haven't taken their lane yet: out on it already, for out
+	// and idle (#6958)
 	planned map[string]int
 	// read is how many turns had come back on each when one of its turns
-	// last took its lane: a reply tells the usage as its turn begins, so
-	// the reading it brings has those turns and none come back since
-	// (cap_near.go, #6958)
+	// took its lane whose reply has told the usage since: a reply tells
+	// the usage as its turn begins, so the reading it brings has those
+	// turns and none come back since (cap_near.go, #6958, #9137)
 	read map[string]int
 }
 
-// began notes that one of who's turns took its lane now.
-func (l *lanes) began(who string) {
+// began notes that one of who's turns took its lane now, and answers
+// the reading its reply will bring: the turns come back by now. That
+// counts as read (inReading) once the reply tells it (readClaim.told),
+// not as the turn goes: till then the reading is the one before, without
+// them, and taken to have them a turn near the cap saw a reading that
+// hadn't moved over five turns, took each to spend a fifth of a point,
+// and two more four-point turns went past a 90% cap (#9137).
+func (l *lanes) began(who string) readClaim {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return readClaim{l: l, who: who, n: l.turns[who]}
+}
+
+// readClaim is what the reading a turn's reply tells has: the first n
+// turns come back on who.
+type readClaim struct {
+	l   *lanes
+	who string
+	n   int
+}
+
+// told notes that the reply told its reading.
+func (c readClaim) told() {
+	if c.l != nil {
+		c.l.readThrough(c.who, c.n)
+	}
+}
+
+type readClaimKey struct{}
+
+// withReadClaim is ctx carrying the claim of the turn it sends, for its
+// reply to make good (toldReading).
+func withReadClaim(ctx context.Context, c readClaim) context.Context {
+	return context.WithValue(ctx, readClaimKey{}, c)
+}
+
+// toldReading notes that the reply to the turn ctx sends told its
+// account's usage.
+func toldReading(ctx context.Context) {
+	if c, ok := ctx.Value(readClaimKey{}).(readClaim); ok {
+		c.told()
+	}
+}
+
+// readThrough notes a reading of who's usage that has its first n turns
+// come back: read again with none out (nearCapAgain).
+func (l *lanes) readThrough(who string, n int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.read == nil {
 		l.read = map[string]int{}
 	}
-	l.read[who] = l.turns[who]
+	l.read[who] = max(l.read[who], n)
 }
 
 // inReading is how many of who's turns come back the reading last told
@@ -164,6 +210,8 @@ type lane struct {
 // ZCode accounts at three at once, the first two resting after a 405; once
 // they were back, the requests already waiting for the third waited on
 // behind its long turns, in every routing, until its own were cut by hand.
+// A kept request within a turn instead waits on its own account, still
+// bounded by QueueLimit and QueueWait (staysWithin, #9058).
 
 // errQueueFull and errQueueWait turn a request away from a lane: its queue
 // at its bound, or the request waited as long as it may.
