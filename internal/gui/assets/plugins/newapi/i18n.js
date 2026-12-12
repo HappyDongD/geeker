@@ -2,7 +2,6 @@
 // kernel adds them to i18n.js's (magpie.strings).
 magpie.strings({
   zh: {
-    "14 days": "14 天",
     "Open site": "打开站点",
     "Used in all": "累计消耗",
     "Spent today": "今日消耗",
@@ -20,7 +19,6 @@ magpie.strings({
     "{used} spent": "已用 {used}",
     "in group {group}": "分组 {group}",
     "ends {date}": "{date} 到期",
-    "Copy key": "复制密钥",
     "{name} turned on": "{name} 已启用",
     "{name} turned off": "{name} 已禁用",
     "The site deletes the token, and every app using its key stops working. A provider made of it stays in magpie, its key refused.": "站点会删除这个令牌，所有使用其密钥的应用都会失效。用它添加的服务商仍留在 magpie 中，但密钥会被拒绝。",
@@ -115,7 +113,6 @@ magpie.strings({
     "The site overwrote the system prompt": "站点覆盖了系统提示词",
   },
   "zh-TW": {
-    "14 days": "14 天",
     "Open site": "開啟站點",
     "Used in all": "累計消耗",
     "Spent today": "今日消耗",
@@ -133,7 +130,6 @@ magpie.strings({
     "{used} spent": "已用 {used}",
     "in group {group}": "群組 {group}",
     "ends {date}": "{date} 到期",
-    "Copy key": "複製金鑰",
     "{name} turned on": "{name} 已啟用",
     "{name} turned off": "{name} 已停用",
     "The site deletes the token, and every app using its key stops working. A provider made of it stays in magpie, its key refused.": "站點會刪除這個權杖，所有使用其金鑰的應用程式都會失效。用它新增的服務商仍留在 magpie 中，但金鑰會被拒絕。",
@@ -228,7 +224,6 @@ magpie.strings({
     "The site overwrote the system prompt": "站點覆寫了系統提示詞",
   },
   ja: {
-    "14 days": "14 日間",
     "Open site": "サイトを開く",
     "Used in all": "累計使用額",
     "Spent today": "今日の使用額",
@@ -246,7 +241,6 @@ magpie.strings({
     "{used} spent": "使用済み {used}",
     "in group {group}": "グループ {group}",
     "ends {date}": "{date} に期限切れ",
-    "Copy key": "キーをコピー",
     "{name} turned on": "{name} を有効にしました",
     "{name} turned off": "{name} を無効にしました",
     "The site deletes the token, and every app using its key stops working. A provider made of it stays in magpie, its key refused.": "サイトはトークンを削除し、そのキーを使うアプリはすべて動かなくなります。これから作ったプロバイダーは magpie に残りますが、キーは拒否されます。",
@@ -341,7 +335,6 @@ magpie.strings({
     "The site overwrote the system prompt": "サイトがシステムプロンプトを上書きしました",
   },
   de: {
-    "14 days": "14 Tage",
     "Open site": "Website öffnen",
     "Used in all": "Insgesamt verbraucht",
     "Spent today": "Heute verbraucht",
@@ -359,7 +352,6 @@ magpie.strings({
     "{used} spent": "{used} verbraucht",
     "in group {group}": "Gruppe {group}",
     "ends {date}": "endet am {date}",
-    "Copy key": "Schlüssel kopieren",
     "{name} turned on": "{name} eingeschaltet",
     "{name} turned off": "{name} ausgeschaltet",
     "The site deletes the token, and every app using its key stops working. A provider made of it stays in magpie, its key refused.": "Die Website löscht das Token, und jede App mit seinem Schlüssel funktioniert nicht mehr. Ein daraus erstellter Anbieter bleibt in magpie, sein Schlüssel wird abgelehnt.",
