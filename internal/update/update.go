@@ -212,6 +212,9 @@ func latestFrom(ctx context.Context, feed, lang string) (*Release, error) {
 	if res.StatusCode != 200 {
 		return nil, fmt.Errorf("update feed: %s", res.Status)
 	}
+	if ownFeed() == geekerOrigin+"/latest.json" {
+		return geekerRelease(res.Body, geekerPublicKey)
+	}
 	var r Release
 	if err := json.NewDecoder(res.Body).Decode(&r); err != nil {
 		return nil, fmt.Errorf("update feed: %w", err)
@@ -448,10 +451,10 @@ func Stage(ctx context.Context, rel *Release, bundle string) (string, error) {
 		// folder): another magpie that uses this one may ask for it
 		// (upstream.go)
 	}
-	// the zip holds magpie.app, which leaves that name at once: a folder
-	// ending in .app beside the installed one is taken by LaunchServices
-	// for a second magpie, and Spotlight lists it after it is gone (#3965)
 	unzipped := filepath.Join(out, "magpie.app")
+	if _, err := os.Stat(filepath.Join(out, "Geeker.app")); err == nil {
+		unzipped = filepath.Join(out, "Geeker.app")
+	}
 	app := filepath.Join(dir, stagedName)
 	if err := os.Rename(unzipped, app); err != nil {
 		os.RemoveAll(dir)

@@ -1,13 +1,61 @@
 package update
 
 import (
+	"bytes"
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
+
+func TestGeekerManifest(t *testing.T) {
+	public, private, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := base64.StdEncoding.EncodeToString(public)
+	release := Release{Version: "0.1.6345", Assets: map[string]Asset{}}
+	for _, name := range []string{"Geeker-macos-amd64.zip", "Geeker-macos-arm64.zip", "Geeker-windows-amd64.exe", "Geeker-windows-arm64.exe", "Geeker-linux-amd64"} {
+		release.Assets[name] = Asset{URL: geekerOrigin + "/releases/v0.1.6345/123-1/" + name, SHA256: strings.Repeat("ab", 32), Size: 12}
+	}
+	manifest := func(tamper bool) []byte {
+		payload, err := json.Marshal(release)
+		if err != nil {
+			t.Fatal(err)
+		}
+		signature := ed25519.Sign(private, payload)
+		if tamper {
+			payload = bytes.Replace(payload, []byte("6345"), []byte("6346"), 1)
+		}
+		body, err := json.Marshal(map[string][]byte{"payload": payload, "signature": signature})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+	got, err := geekerRelease(bytes.NewReader(manifest(false)), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"magpie-darwin-arm64.zip", "magpie-darwin-amd64.zip", "magpie-windows-amd64.exe", "magpie-windows-arm64.exe", "magpie-linux-amd64"} {
+		if got.Assets[name].Size != 12 {
+			t.Errorf("missing %s", name)
+		}
+	}
+	if _, err := geekerRelease(bytes.NewReader(manifest(true)), key); err == nil {
+		t.Fatal("accepted a changed version")
+	}
+	delete(release.Assets, "Geeker-linux-amd64")
+	if _, err := geekerRelease(bytes.NewReader(manifest(false)), key); err == nil {
+		t.Fatal("accepted an incomplete release")
+	}
+}
 
 // With no feed of Geeker's own, a check asks nobody: not magpie's feed,
 // nor its GitHub fallback, nor GitHub alone, each of which would hand over

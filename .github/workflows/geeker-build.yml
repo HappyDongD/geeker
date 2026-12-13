@@ -128,6 +128,8 @@ jobs:
           retention-days: 14
 
   upload-r2:
+    outputs:
+      prefix: ${{ steps.upload.outputs.prefix }}
     name: Upload Geeker to R2
     if: github.repository == 'HappyDongD/geeker' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [macos, windows, linux]
@@ -142,6 +144,7 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Upload five builds and verify public downloads
+        id: upload
         working-directory: dist
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -163,6 +166,7 @@ jobs:
           fi
           files=(Geeker-macos-{arm64,amd64}.zip Geeker-windows-{amd64,arm64}.exe Geeker-linux-amd64)
           for file in "${files[@]}"; do test -s "$file"; done
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           sha256sum "${files[@]}" > SHA256SUMS
           for file in "${files[@]}" SHA256SUMS; do
             aws --endpoint-url "$ENDPOINT" s3 cp "$file" "s3://$BUCKET/$prefix/$file" --only-show-errors
@@ -171,6 +175,73 @@ jobs:
             cmp "$file" "$RUNNER_TEMP/download"
             echo "- [$file]($url)" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  update-feed:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'HappyDongD/geeker'
+    needs: [upload-r2, release]
+    runs-on: ubuntu-latest
+    concurrency: geeker-stable-feed
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Geeker-*
+          path: dist
+          merge-multiple: true
+      - name: Sign the stable release
+        working-directory: dist
+        env:
+          SIGNING_KEY: ${{ secrets.GEEKER_UPDATE_SIGNING_KEY }}
+          PREFIX: ${{ needs.upload-r2.outputs.prefix }}
+        run: |
+          node <<'JS'
+          const fs = require('node:fs'), crypto = require('node:crypto');
+          const tag = process.env.GITHUB_REF_NAME;
+          if (!/^v\d+\.\d+\.\d+$/.test(tag)) process.exit(0);
+          const base = 'https://file.geeknow.ai/' + process.env.PREFIX;
+          const assets = {};
+          for (const name of fs.readdirSync('.')) {
+            const sha256 = crypto.createHash('sha256').update(fs.readFileSync(name)).digest('hex');
+            assets[name] = {url: `${base}/${name}`, size: fs.statSync(name).size, sha256};
+          }
+          const payload = Buffer.from(JSON.stringify({version: tag.slice(1), notes: `Geeker ${tag}`, url: `${base}/SHA256SUMS`, assets}));
+          const signature = crypto.sign(null, payload, process.env.SIGNING_KEY);
+          const publicKey = crypto.createPublicKey(process.env.SIGNING_KEY);
+          if (publicKey.export({format:'jwk'}).x !== Buffer.from('av7PYx5DAlYfOTvlmH736kw4jJHprWVy+sjEuGGWdws=', 'base64').toString('base64url')) throw Error('Unexpected signing key');
+          if (!crypto.verify(null, payload, publicKey, signature)) throw Error('Signing key mismatch');
+          fs.writeFileSync('../latest.json', JSON.stringify({payload: payload.toString('base64'), signature: signature.toString('base64')}));
+          JS
+      - name: Publish only the newest stable manifest
+        env:
+          PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          BUCKET: ${{ vars.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          test -f latest.json || exit 0
+          [[ "$PUBLIC_URL" == https://file.geeknow.ai ]]
+          if aws --endpoint-url "$ENDPOINT" s3api head-object --bucket "$BUCKET" --key latest.json > previous.json 2> error.log; then
+            old=$(jq -er .Metadata.version previous.json)
+            [[ $(printf '%s\n' "$old" "$GITHUB_REF_NAME" | sort -V | tail -1) == "$GITHUB_REF_NAME" ]] || exit 0
+          else
+            grep -q '(404)' error.log || { cat error.log; exit 1; }
+          fi
+          files=(Geeker-macos-{arm64,amd64}.zip Geeker-windows-{amd64,arm64}.exe Geeker-linux-amd64)
+          (cd dist && sha256sum "${files[@]}" > SHA256SUMS)
+          for file in "${files[@]}" SHA256SUMS; do
+            aws --endpoint-url "$ENDPOINT" s3 cp "dist/$file" "s3://$BUCKET/latest/$file" \
+              --cache-control no-store --content-disposition "attachment; filename=$file" --only-show-errors
+            url="$PUBLIC_URL/latest/$file"
+            curl -fsS --retry 3 --retry-all-errors "$url" | cmp "dist/$file" -
+            echo "- [$file]($url)" >> "$GITHUB_STEP_SUMMARY"
+          done
+          aws --endpoint-url "$ENDPOINT" s3 cp latest.json "s3://$BUCKET/latest.json" --metadata "version=$GITHUB_REF_NAME" --cache-control no-store --content-type application/json
+          curl -fsS --retry 3 https://file.geeknow.ai/latest.json | cmp latest.json -
 
   release:
     name: Publish the release

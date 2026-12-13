@@ -58,7 +58,7 @@ Geeker 启动时必须先登录一个 New API 站点（门禁覆盖整个窗口�
 
 | 改动 | 位置 |
 | --- | --- |
-| 不检查、不安装 magpie 的更新（usemagpie.ai、magpie-releases 都不问）；`GeekerFeed` 为空时显示“已是最新”。有了自己的更新源后填 `GeekerFeed`，或用 `MAGPIE_UPDATE_FEED` 测试 | `internal/update/brand.go`、`internal/update/update.go`、`internal/gui/update.go` |
+| 桌面正式版从 `https://file.geeknow.ai/latest.json` 检查 Geeker 更新，所有渠道共用正式清单。校验 Ed25519 签名、五个包的元数据和下载包 SHA-256，不回退到 magpie 的版本源。`v0.1.6344` 及以前需手动安装一次新版。 | `internal/update/brand.go`、`internal/update/update.go`、`internal/gui/update.go` |
 | 不拉取、不显示合作方列表（添加面板的 Partners、赞助标签等），除非设置 `MAGPIE_PARTNERS` | `internal/provider/partners.go` |
 | 插件 Discover 不向 usemagpie.ai 要下载数和点赞，点赞只存在本机 | `internal/gui/plugins_counts.go` |
 | 插件页里 routing、redact 的小改动跟随上面两条 | `internal/gui/assets/plugins/routing/client.js`、`plugins/redact/page.js` |
@@ -73,6 +73,10 @@ Geeker 启动时必须先登录一个 New API 站点（门禁覆盖整个窗口�
 `HappyDongD/geeker` 的 `main` 推送和手动构建上传到 R2 的 `beta/<提交>/<运行号>-<尝试号>/`，版本标签上传到 `releases/<版本>/<运行号>-<尝试号>/`。五个文件全部构建成功才上传，逐个经公开域名下载比对，最后上传 `SHA256SUMS`。下载链接在 Actions 运行摘要中。这不改变客户端更新源。
 
 GitHub Actions 仓库变量：`R2_ENDPOINT`（含账户和区域的 S3 地址）、`R2_BUCKET`、`R2_PUBLIC_URL`（末尾不带斜杠）。仓库 Secrets：`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，仅授予目标桶对象读写权限。
+
+仅 `v主.次.补丁` 标签在 R2 上传和 GitHub Release 都成功后发布 `latest.json`，不覆盖更高版本。`GEEKER_UPDATE_SIGNING_KEY` 是 GitHub Actions 中的 Ed25519 私钥，客户端和工作流固定公钥；不可直接更换密钥，否则旧客户端无法验签。测试版不更新清单。
+
+官网固定下载地址为 `https://file.geeknow.ai/latest/` 加文件名：`Geeker-macos-arm64.zip`、`Geeker-macos-amd64.zip`、`Geeker-windows-amd64.exe`、`Geeker-windows-arm64.exe`、`Geeker-linux-amd64` 和 `SHA256SUMS`。正式版逐个覆盖并回读比对，全部成功后才写 `latest.json`。固定链接不是原子切换，客户端按签名清单下载带版本号的文件。Cloudflare 缓存规则应绕过 `/latest/*` 和 `/latest.json`。
 
 ## 合并上游时的检查
 
